@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { fetchModules } from './api/client'
 import type { Lang, ModuleInfo } from './api/types'
 import { Header } from './components/Header'
-import { detectLang, t } from './i18n'
+import { detectLang } from './i18n'
 import { Lesson } from './lesson/Lesson'
+import { Exam } from './screens/Exam'
 import { ModuleMap } from './screens/ModuleMap'
 import { Welcome } from './screens/Welcome'
 import { createLocalStorageStore, type Progress, type ProgressStore } from './store/progress'
@@ -73,10 +74,14 @@ export default function App({ store = createLocalStorageStore(), loadModules = f
           input={input}
         />
       ) : (
-        // The Exam screen is added in the next task.
-        <section className="card">
-          <button onClick={() => setScreen('map')}>{t(lang, 'back')}</button>
-        </section>
+        <Exam
+          lang={lang}
+          name={progress.name}
+          progress={progress}
+          onProgress={update}
+          onDone={() => setScreen('map')}
+          voice={voice}
+        />
       )}
     </main>
   )

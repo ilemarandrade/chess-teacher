@@ -37,6 +37,8 @@ export const STRINGS = {
     submit: 'Enviar respuestas',
     examIntro: '{name}, empieza la prueba. Responde con calma.',
     loading: 'Cargando…',
+    mute: 'Silenciar voz',
+    examQuestionOf: 'Pregunta {n} de {total}',
   },
   en: {
     appTitle: 'Chess Teacher',
@@ -74,6 +76,8 @@ export const STRINGS = {
     submit: 'Submit answers',
     examIntro: '{name}, the exam starts now. Take your time.',
     loading: 'Loading…',
+    mute: 'Mute voice',
+    examQuestionOf: 'Question {n} of {total}',
   },
 } as const
 
