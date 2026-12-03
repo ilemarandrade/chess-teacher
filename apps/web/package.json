@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
     "chess.js": "^1.4.0",
     "driver.js": "^1.14.0",
     "react": "^19.3.1",

@@ -103,3 +103,8 @@ Sources:
 - SDK doc comment: when `liveConnectConstraints` is set, **all** fields in the live config are locked and the client's own values are ignored (case 2). This answers the lockability question for the SDK; still ⚠ to confirm in the real run that the browser cannot override `systemInstruction` or `tools`.
 - SDK doc comment says ephemeral tokens are "Support in v1alpha only", while the website says `v1beta`. The API version is therefore configurable (`LIVE_API_VERSION`, default `v1beta`) and returned to the browser by the token endpoint. ⚠ Confirm in the first real run.
 - `ThinkingLevel.MINIMAL` exists; `Behavior.NON_BLOCKING` / `BLOCKING` exist.
+
+## More findings from the SDK types (3.7.0)
+
+- `usageMetadata` DOES carry input-side counts: `promptTokenCount`, `promptTokensDetails[]`, `responseTokenCount`, `responseTokensDetails[]`, `thoughtsTokenCount`, `totalTokenCount`. Whether they are cumulative or per message is ⚠ unverified; the transport reports increments assuming cumulative (never negative).
+- Server message fields: `serverContent` (`modelTurn.parts[].inlineData`, `turnComplete`, `interrupted`, `inputTranscription`, `outputTranscription`), `toolCall.functionCalls[]`, `toolCallCancellation`, `goAway`.
