@@ -40,7 +40,6 @@ export function createLessonLlm(env: Record<string, string | undefined> = proces
   // LangSmith traces appear automatically when LANGSMITH_TRACING=true is set.
   const model = new ChatOpenAI({
     model: env.OPENAI_MODEL ?? 'gpt-4o-mini',
-    temperature: 0.3,
     timeout: 20_000, // fail fast: the client shows Retry instead of hanging
     maxRetries: 1,
     apiKey: env.OPENAI_API_KEY,

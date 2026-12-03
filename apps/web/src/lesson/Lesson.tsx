@@ -234,6 +234,7 @@ export function Lesson(props: Props) {
         </div>
       )}
       {mode === 'listening' && <p>{t(lang, 'listening')}</p>}
+      {mode === 'error' && <p>{t(lang, 'errorGeneric')}</p>}
       {mode === 'error' && (
         <button onClick={() => lastReq.current && void run(lastReq.current)}>{t(lang, 'retry')}</button>
       )}

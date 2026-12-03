@@ -85,6 +85,7 @@ describe('Lesson screen', () => {
 
   it('an error event shows Retry, and Retry repeats the same request', async () => {
     const { requests } = setup({ script: [[{ type: 'error', message: 'boom' }, done(0, 'greet')], [done(0, 'narrate')], []] })
+    expect(await screen.findByText('Algo salió mal.')).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
     await waitFor(() => expect(requests.length).toBeGreaterThanOrEqual(2))
     expect(requests[1]).toEqual(requests[0])
