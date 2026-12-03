@@ -203,6 +203,20 @@ describe('useLiveCall', () => {
     expect(f.raw.startLiveSession).not.toHaveBeenCalled()
   })
 
+  it('hanging up while the token is pending (cancel) releases the mic and never opens a session', async () => {
+    const f = fakeDeps()
+    let resolveToken: (t: LiveTokenResponse) => void = () => {}
+    f.raw.fetchLiveToken.mockImplementation(() => new Promise((r) => (resolveToken = r)))
+    const { result } = renderHook(() => useLiveCall(props, f.deps))
+    act(() => result.current.start())
+    await waitFor(() => expect(f.raw.fetchLiveToken).toHaveBeenCalled())
+    act(() => result.current.hangUp())
+    expect(f.mic.stop).toHaveBeenCalledTimes(1)
+    await act(async () => resolveToken(token))
+    expect(f.raw.startLiveSession).not.toHaveBeenCalled()
+    expect(result.current.state.phase).not.toBe('failed')
+  })
+
   it('counts down from the token maxSessionSeconds', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {

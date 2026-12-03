@@ -94,6 +94,11 @@ describe('ModuleMap', () => {
     expect(groups[0]).toHaveTextContent('Bloqueado')
   })
 
+  it('disables the exam button when there are no modules', () => {
+    render(<ModuleMap lang="es" modules={[]} progress={progress([])} onOpen={noop} onExam={noop} />)
+    expect(screen.getByRole('button', { name: 'Hacer la prueba' })).toBeDisabled()
+  })
+
   it('finishing a module opens the next one, and finished modules stay open to repeat', async () => {
     const onOpen = vi.fn()
     render(<ModuleMap lang="es" modules={modules} progress={progress(['board', 'movement'])} onOpen={onOpen} onExam={noop} />)

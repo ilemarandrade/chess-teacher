@@ -20,6 +20,8 @@ export function AppShell({ store, loadModules }: Props) {
   const [progress, setProgress] = useState<Progress | null>(() => store.load())
   const [lang, setLang] = useState<Lang>(() => progress?.lang ?? detectLang(navigator.language))
   const [modules, setModules] = useState<ModuleInfo[] | null>(null)
+  const [modulesError, setModulesError] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
   const voice = useMemo(createWebSpeechOutput, [])
   const input = useMemo(createWebSpeechInput, [])
   const [, refreshVoices] = useState(0) // browsers load their voices late: re-render when the list changes
@@ -27,8 +29,17 @@ export function AppShell({ store, loadModules }: Props) {
   useEffect(() => voice.setVoice(progress?.voiceName), [voice, progress?.voiceName])
 
   useEffect(() => {
-    loadModules(lang).then(setModules).catch(() => setModules([]))
-  }, [lang, loadModules])
+    loadModules(lang)
+      .then(setModules)
+      .catch(() => {
+        setModules(null)
+        setModulesError(true)
+      })
+  }, [lang, loadModules, reloadKey])
+  const reloadModules = () => {
+    setModulesError(false)
+    setReloadKey((n) => n + 1)
+  }
 
   const update = (next: Progress) => {
     store.save(next)
@@ -44,14 +55,15 @@ export function AppShell({ store, loadModules }: Props) {
     if (progress) update({ ...progress, lang: l, voiceName: undefined }) // voices belong to a language
   }
 
-  const context: ShellContext = { progress, lang, modules, update, startAccount, changeLang, voice, input }
+  const context: ShellContext = { progress, lang, modules, modulesError, reloadModules, update, startAccount, changeLang, voice, input }
   return (
     <main>
       <Header
         lang={lang}
         onLang={changeLang}
         langDisabled={pathname.startsWith('/leccion')}
-        onHelp={progress ? () => navigate('/tour') : undefined}
+        // Help leaves the screen, which would silently hang up a live call.
+        onHelp={progress && !pathname.startsWith('/leccion') ? () => navigate('/tour') : undefined}
       />
       <Outlet context={context} />
     </main>

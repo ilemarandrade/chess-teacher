@@ -127,6 +127,49 @@ describe('CallScreen', () => {
     expect(items[2]).not.toHaveTextContent('Listo')
   })
 
+  it('idle has a "Volver" button that exits', async () => {
+    const { onExit } = show(makeCall({ ...initialCallState }))
+    await userEvent.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(onExit).toHaveBeenCalledTimes(1)
+  })
+
+  it('connecting has a "Cancelar" button that hangs up then exits', async () => {
+    const call = makeCall({ phase: 'connecting', step: 2 })
+    const { onExit } = show(call)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(call.hangUp).toHaveBeenCalledTimes(1)
+    expect(onExit).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(call.hangUp).mock.invocationCallOrder[0]).toBeLessThan(onExit.mock.invocationCallOrder[0])
+  })
+
+  it('connecting announces the current step in the status region', () => {
+    const { rerender, onExit } = show(makeCall({ phase: 'connecting', step: 2 }))
+    expect(screen.getByRole('status')).toHaveTextContent('Conectando')
+    rerender(<CallScreen lang="es" title="El tablero" call={makeCall({ phase: 'connecting', step: 3 })} moduleNumber={2} hasNext onNext={vi.fn()} onExit={onExit} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Esperando al tutor')
+  })
+
+  it('without a board there is no board toggle and no empty second column', () => {
+    show(makeCall({ board: undefined }))
+    expect(screen.queryByRole('button', { name: 'Ocultar tablero' })).not.toBeInTheDocument()
+    expect(document.querySelector('[class*="md:grid-cols"]')).toBeNull()
+  })
+
+  it('hiding the board drops the two-column layout', async () => {
+    show(makeCall())
+    expect(document.querySelector('[class*="md:grid-cols"]')).not.toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar tablero' }))
+    expect(document.querySelector('[class*="md:grid-cols"]')).toBeNull()
+  })
+
+  it('captions name the speaker', () => {
+    const { rerender, onExit } = show(makeCall())
+    const live = () => document.querySelector('[aria-live="polite"]') as HTMLElement
+    expect(live()).toHaveTextContent('Tutor: El caballo salta.')
+    rerender(<CallScreen lang="es" title="El tablero" call={makeCall({ caption: { role: 'student', text: 'Hola' } })} moduleNumber={2} hasNext onNext={vi.fn()} onExit={onExit} />)
+    expect(live()).toHaveTextContent('Tú: Hola')
+  })
+
   it('failed shows the panel; its buttons retry and exit', async () => {
     const call = makeCall({ phase: 'failed', failure: 'connection' })
     const { onExit } = show(call)

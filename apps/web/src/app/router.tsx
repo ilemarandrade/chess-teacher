@@ -11,6 +11,7 @@ import type { startLevelMeter } from '../tour/levelMeter'
 import { TourScreen } from '../tour/TourScreen'
 import { AppShell } from './AppShell'
 import { LessonRoute } from './LessonRoute'
+import { ModulesError } from './ModulesError'
 import { useShell } from './shellContext'
 import { RequireExamOpen, RequireProgress, RequireUnlocked } from './guards'
 
@@ -49,9 +50,10 @@ function TourRoute({ startMeter }: { startMeter?: typeof startLevelMeter }) {
 }
 
 function MapRoute() {
-  const { progress, lang, modules } = useShell()
+  const { progress, lang, modules, modulesError } = useShell()
   const navigate = useNavigate()
   if (!progress) return null
+  if (modulesError) return <ModulesError />
   if (!modules) return <p>{t(lang, 'loading')}</p>
   return (
     <ModuleMap

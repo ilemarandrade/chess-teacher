@@ -40,7 +40,7 @@ const FAILURES: Record<CallFailure, Spec> = {
 const ENDS: Record<CallEnd, Spec> = {
   finished: { chip: 'panelChipDone', tone: 'accent', title: 'panelFinishedTitle', body: 'panelFinishedBody', action: { kind: 'next', label: 'nextModule' } },
   off_topic_limit: { chip: 'panelChipEnded', tone: 'solid', title: 'panelOffTopicTitle', body: 'panelOffTopicBody' },
-  time_limit: { chip: 'panelChipEnded', tone: 'plain', title: 'panelTimeTitle', body: 'panelTimeBody', action: { kind: 'retry', label: 'continueModule' } },
+  time_limit: { chip: 'panelChipEnded', tone: 'plain', title: 'panelTimeTitle', body: 'panelTimeBody', action: { kind: 'retry', label: 'callAgain' } },
 }
 
 /** The result of a call that did not end by hanging up: failure, limit, or how the lesson ended. */

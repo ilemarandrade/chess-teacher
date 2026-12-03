@@ -8,19 +8,28 @@ export async function startMicrophone(onChunk: (pcm: Int16Array) => void): Promi
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
   })
-  const context = new AudioContext({ sampleRate: INPUT_RATE })
-  await context.audioWorklet.addModule('/pcm-capture.worklet.js')
-  const source = context.createMediaStreamSource(stream)
-  const node = new AudioWorkletNode(context, 'pcm-capture')
-  node.port.onmessage = (e: MessageEvent<Float32Array>) => onChunk(floatToPcm16(e.data))
-  source.connect(node)
-  return {
-    stop() {
-      node.port.onmessage = null
-      source.disconnect()
-      stream.getTracks().forEach((t) => t.stop())
-      void context.close()
-    },
+  let context: AudioContext | undefined
+  try {
+    context = new AudioContext({ sampleRate: INPUT_RATE })
+    await context.audioWorklet.addModule('/pcm-capture.worklet.js')
+    const source = context.createMediaStreamSource(stream)
+    const node = new AudioWorkletNode(context, 'pcm-capture')
+    node.port.onmessage = (e: MessageEvent<Float32Array>) => onChunk(floatToPcm16(e.data))
+    source.connect(node)
+    const audio = context
+    return {
+      stop() {
+        node.port.onmessage = null
+        source.disconnect()
+        stream.getTracks().forEach((t) => t.stop())
+        void audio.close()
+      },
+    }
+  } catch (e) {
+    // Do not leave the microphone indicator on when the audio graph cannot be built.
+    stream.getTracks().forEach((t) => t.stop())
+    void context?.close()
+    throw e
   }
 }
 

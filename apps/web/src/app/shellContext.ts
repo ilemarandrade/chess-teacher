@@ -8,6 +8,9 @@ export type ShellContext = {
   progress: Progress | null
   lang: Lang
   modules: ModuleInfo[] | null
+  /** The module list failed to load: `modules` stays null until `reloadModules` succeeds. */
+  modulesError: boolean
+  reloadModules(): void
   update(next: Progress): void
   startAccount(name: string): Progress
   changeLang(l: Lang): void

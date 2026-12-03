@@ -42,7 +42,12 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
     return (
       <Card as="section" className="mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
         <Title>{title}</Title>
-        <Button onClick={call.start}>{t(lang, 'callStart')}</Button>
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={call.start}>{t(lang, 'callStart')}</Button>
+          <Button variant="secondary" onClick={onExit}>
+            {t(lang, 'callBack')}
+          </Button>
+        </div>
       </Card>
     )
   }
@@ -70,9 +75,18 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
             )
           })}
         </ol>
-        <p role="status" className="text-sm text-ink/70">
-          {t(lang, 'loading')}
+        <p role="status" className="sr-only">
+          {t(lang, steps[Math.min(Math.max(state.step, 1), steps.length) - 1])}
         </p>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            call.hangUp()
+            onExit()
+          }}
+        >
+          {t(lang, 'cancel')}
+        </Button>
       </Card>
     )
   }
@@ -107,7 +121,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
         <p className="font-sans text-lg font-bold tabular-nums text-ink">{t(lang, 'callTimeLeft', { time: formatClock(state.secondsLeft) })}</p>
       </header>
 
-      <div className="grid gap-5 md:grid-cols-[minmax(0,360px)_1fr]">
+      <div className={`grid gap-5 ${showBoard ? 'md:grid-cols-[minmax(0,360px)_1fr]' : ''}`}>
         {showBoard && (
           <Card className="flex flex-col items-center gap-3">
             <Board fen={state.board!.fen} moves={state.board!.moves} applied={state.board!.applied} />
@@ -121,6 +135,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
               {t(lang, 'captionsTutor')}
             </h2>
             <p aria-live="polite" className="min-h-12 text-lg text-ink">
+              {state.caption && <span className="font-bold">{t(lang, state.caption.role === 'tutor' ? 'captionTutorLabel' : 'captionYou')}: </span>}
               {state.caption?.text}
             </p>
           </Card>
@@ -140,9 +155,11 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
         <Button variant="secondary" aria-pressed={state.muted} onClick={() => call.setMuted(!state.muted)}>
           {t(lang, state.muted ? 'unmuteMic' : 'muteMic')}
         </Button>
-        <Button variant="secondary" onClick={() => setBoardHidden((h) => !h)}>
-          {t(lang, boardHidden ? 'showBoard' : 'hideBoard')}
-        </Button>
+        {state.board && (
+          <Button variant="secondary" onClick={() => setBoardHidden((h) => !h)}>
+            {t(lang, boardHidden ? 'showBoard' : 'hideBoard')}
+          </Button>
+        )}
         <Button
           variant="danger"
           onClick={() => {

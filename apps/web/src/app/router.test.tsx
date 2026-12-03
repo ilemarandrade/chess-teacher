@@ -106,6 +106,27 @@ describe('router', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Ayuda' }))
     await waitFor(() => expect(r.state.location.pathname).toBe('/tour'))
   })
+  it('hides the header Help button during a lesson', async () => {
+    open('/leccion/board', progress([]))
+    await screen.findByRole('button', { name: 'Llamar al tutor' })
+    expect(screen.queryByRole('button', { name: 'Ayuda' })).not.toBeInTheDocument()
+  })
+  it('a rejected module load shows an error with Retry on the map, and Retry reloads', async () => {
+    const loadModules = vi.fn<() => Promise<ModuleInfo[]>>().mockRejectedValueOnce(new Error('down')).mockResolvedValue(modules)
+    open('/modulos', progress([]), loadModules)
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar los módulos.')
+    expect(document.body).not.toHaveTextContent('0 de 0')
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('0 de 5 módulos completados')).toBeInTheDocument()
+    expect(loadModules).toHaveBeenCalledTimes(2)
+  })
+  it('does not redirect a lesson or the exam while the module load is in error', async () => {
+    const r = open('/leccion/mate-draw', progress([]), async () => {
+      throw new Error('down')
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar los módulos.')
+    expect(r.state.location.pathname).toBe('/leccion/mate-draw')
+  })
   it('sends unknown paths to / (/tour is a real route now)', async () => {
     const r = open('/nope', null)
     await waitFor(() => expect(r.state.location.pathname).toBe('/'))

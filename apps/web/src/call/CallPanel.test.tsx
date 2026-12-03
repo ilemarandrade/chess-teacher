@@ -70,8 +70,8 @@ describe('CallPanel', () => {
   it('time_limit: continue module (retry) + back', async () => {
     const h = show({ end: 'time_limit' })
     expect(screen.getByRole('heading', { name: 'Se acabó el tiempo' })).toBeInTheDocument()
-    expect(buttons()).toEqual(['Continuar módulo', 'Volver al mapa'])
-    await userEvent.click(screen.getByRole('button', { name: 'Continuar módulo' }))
+    expect(buttons()).toEqual(['Volver a llamar', 'Volver al mapa'])
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a llamar' }))
     expect(h.onRetry).toHaveBeenCalledTimes(1)
   })
 

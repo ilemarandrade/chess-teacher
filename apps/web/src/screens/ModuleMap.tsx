@@ -75,7 +75,7 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
         <h2 className="m-0 text-xl font-bold text-ink">{t(lang, 'examCardTitle')}</h2>
         <p className="m-0 text-ink">{t(lang, 'examCardText')}</p>
         <div>
-          <Button disabled={remaining > 0} onClick={onExam}>
+          <Button disabled={modules.length === 0 || remaining > 0} onClick={onExam}>
             {t(lang, 'examButton')}
           </Button>
         </div>
