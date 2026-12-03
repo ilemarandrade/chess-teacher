@@ -11,11 +11,13 @@ export interface LessonRequest {
   userText?: string
   /** Only with phase 'interrupt': which request was cut off, so the lesson resumes there. */
   resume?: 'greet' | 'narrate'
+  /** What the tutor just said, so a re-explanation uses different words. */
+  previous?: string
 }
 
 export type LessonEvent =
   | { type: 'text'; delta: string }
-  | { type: 'board'; fen: string; moves: string[] }
+  | { type: 'board'; fen: string; moves: { san: string; say?: string }[] }
   | { type: 'action'; action: 'replay' }
   | { type: 'error'; message: string }
   | { type: 'done'; segmentIdx: number; phase: Phase }

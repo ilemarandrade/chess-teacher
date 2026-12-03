@@ -8,6 +8,9 @@ import type { VoiceInput } from '../voice/input'
 import type { VoiceOutput } from '../voice/output'
 import { Lesson } from './Lesson'
 
+// The real board needs a canvas-like DOM; here we only care how many moves were applied.
+vi.mock('../board/Board', () => ({ Board: ({ applied }: { applied: number }) => <div data-testid="board">{applied}</div> }))
+
 const baseProgress: Progress = { name: 'Ana', lang: 'es', tourSeen: true, completed: [], segmentByModule: {} }
 const done = (segmentIdx: number, phase: Phase): LessonEvent => ({ type: 'done', segmentIdx, phase })
 
@@ -19,6 +22,8 @@ function setup(opts: {
   listen?: string
   micSupported?: boolean
   voiceSupported?: boolean
+  /** The fake voice reports idle by itself right after each speak(). */
+  autoIdle?: boolean
   hangFirst?: boolean
 }) {
   const script = [...opts.script]
@@ -34,7 +39,9 @@ function setup(opts: {
   })
   let idleCb: (() => void) | undefined
   const voice: VoiceOutput = {
-    speak: vi.fn(),
+    speak: vi.fn(() => {
+      if (opts.autoIdle) queueMicrotask(() => idleCb?.())
+    }),
     stop: vi.fn(),
     onIdle: vi.fn((cb: () => void) => void (idleCb = cb)),
     isSupported: () => opts.voiceSupported ?? false,
@@ -50,7 +57,7 @@ function setup(opts: {
     <Lesson
       lang="es" name="Ana" moduleId="board" title="El tablero"
       progress={opts.progress ?? baseProgress}
-      onProgress={onProgress} onExit={onExit} voice={voice} input={input} step={step}
+      onProgress={onProgress} onExit={onExit} voice={voice} input={input} step={step} demoPauseMs={0}
     />,
   )
   return { requests, step, input, onProgress, onExit, voice, view, fireIdle: () => idleCb?.() }
@@ -155,6 +162,43 @@ describe('Lesson screen', () => {
     expect(onExit).not.toHaveBeenCalled()
     act(() => fireIdle())
     await waitFor(() => expect(onExit).toHaveBeenCalled())
+  })
+
+  const demo = (moves: { san: string; say?: string }[]): LessonEvent[] => [
+    { type: 'text', delta: 'Explico el peón. ' },
+    { type: 'board', fen: 'f', moves },
+    { type: 'text', delta: '¿Alguna duda?' },
+    done(0, 'await_clear'),
+  ]
+  const spokenTexts = (voice: VoiceOutput) => (voice.speak as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0])
+
+  it('plays the demo one move at a time: explanation, then each move sentence, then the question', async () => {
+    const { voice } = setup({
+      voiceSupported: true,
+      autoIdle: true,
+      script: [[done(0, 'narrate')], demo([{ san: 'e4', say: 'Primera jugada.' }, { san: 'e5', say: 'Segunda jugada.' }])],
+    })
+    await waitFor(() => expect(spokenTexts(voice)).toContain('¿Alguna duda?'))
+    expect(spokenTexts(voice)).toEqual(['Explico el peón.', 'Primera jugada.', 'Segunda jugada.', '¿Alguna duda?'])
+    expect(screen.getByTestId('board')).toHaveTextContent('2')
+  })
+
+  it('a demo without moves does not block the lesson', async () => {
+    const { voice } = setup({ voiceSupported: true, autoIdle: true, script: [[done(0, 'narrate')], demo([])] })
+    await waitFor(() => expect(spokenTexts(voice)).toContain('¿Alguna duda?'))
+    expect(screen.getByTestId('board')).toHaveTextContent('0')
+  })
+
+  it('interrupting in the middle of the demo stops the remaining move sentences', async () => {
+    const { voice } = setup({
+      voiceSupported: true,
+      script: [[done(0, 'narrate')], demo([{ san: 'e4', say: 'Primera jugada.' }, { san: 'e5', say: 'Segunda jugada.' }])],
+    })
+    await waitFor(() => expect(spokenTexts(voice)).toEqual(['Explico el peón.']))
+    // the voice is still "speaking": the demo has not started; the student cuts in
+    await userEvent.click(await screen.findByRole('button', { name: 'Mantén para hablar' }))
+    await new Promise((r) => setTimeout(r, 30))
+    expect(spokenTexts(voice)).toEqual(['Explico el peón.'])
   })
 
   it('a request that never answers ends in Retry after the client timeout', async () => {

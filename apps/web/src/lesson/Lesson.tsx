@@ -20,6 +20,8 @@ interface Props {
   voice: VoiceOutput
   input: VoiceInput
   step?: typeof lessonStep
+  /** Pause between the moves of a board demo (tests set 0). */
+  demoPauseMs?: number
 }
 
 type Mode = 'resume' | 'busy' | 'listening' | 'waiting' | 'error'
@@ -43,6 +45,7 @@ export function Lesson(props: Props) {
 
   const [narration, setNarration] = useState('')
   const [board, setBoard] = useState<LessonState['board']>()
+  const [applied, setApplied] = useState(0) // how many moves of the board demo are on the board
   const [mode, setMode] = useState<Mode>('busy')
   const [typed, setTyped] = useState('')
 
@@ -90,6 +93,24 @@ export function Lesson(props: Props) {
     })
   }
 
+  const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+
+  // Plays a board demo one move at a time: the move appears, the tutor explains it, a short pause, next.
+  // Without a voice the pause is longer so the student can read. Stops as soon as `myGen` goes stale.
+  const playDemo = async (moves: { san: string; say?: string }[], myGen: number) => {
+    const pause = (props.demoPauseMs ?? 700) * (voice.isSupported() ? 1 : 3)
+    setApplied(0)
+    await sleep(pause)
+    for (let i = 0; i < moves.length; i++) {
+      if (myGen !== gen.current) return
+      setApplied(i + 1)
+      if (moves[i].say) setNarration(moves[i].say!)
+      speak(moves[i].say ?? '')
+      await waitIdle()
+      await sleep(pause)
+    }
+  }
+
   // Sends one request and processes its stream.
   const run = async (req: LessonRequest) => {
     const myGen = ++gen.current
@@ -103,6 +124,7 @@ export function Lesson(props: Props) {
     if (req.phase === 'narrate') {
       setNarration('')
       setBoard(undefined)
+      setApplied(0)
     }
     setMode('busy')
     let buffer = ''
@@ -118,8 +140,16 @@ export function Lesson(props: Props) {
           sentences.forEach(speak) // speak each finished sentence while the rest still streams
           buffer = rest
           setNarration(stateRef.current.lastNarration)
-        } else if (e.type === 'board') setBoard(stateRef.current.board)
-        else if (e.type === 'action') speak(stateRef.current.lastNarration) // "repeat": replay, no LLM
+        } else if (e.type === 'board') {
+          // The demo is a barrier: finish saying the explanation, play the moves, then go on with the stream.
+          speak(buffer)
+          buffer = ''
+          await waitIdle()
+          if (myGen !== gen.current) return
+          setBoard(stateRef.current.board)
+          await playDemo(e.moves, myGen)
+          if (myGen !== gen.current) return
+        } else if (e.type === 'action') speak(stateRef.current.lastNarration) // "repeat": replay, no LLM
       }
     } catch {
       clearTimeout(timer)
@@ -150,7 +180,7 @@ export function Lesson(props: Props) {
     if (s.phase === 'narrate') return void run(buildRequest(s, ctx))
     if (input.isSupported()) {
       setMode('listening')
-      const heard = await input.listen(lang, { timeoutMs: 6000 })
+      const heard = await input.listen(lang, { timeoutMs: 4000 })
       if (myGen !== gen.current) return
       if (heard) return void run(buildRequest(stateRef.current, ctx, heard))
     }
@@ -223,7 +253,7 @@ export function Lesson(props: Props) {
   return (
     <section className="card">
       <h2>{props.title}</h2>
-      {board && <Board fen={board.fen} moves={board.moves} />}
+      {board && <Board fen={board.fen} moves={board.moves} applied={applied} />}
       <p className="narration" aria-live="polite">{narration}</p>
 
       {mode === 'resume' && (

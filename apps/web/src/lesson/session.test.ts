@@ -12,7 +12,7 @@ describe('lesson session (pure logic)', () => {
   })
 
   it('keeps the board and clears it (and the narration) when a new narrate request begins', () => {
-    let s = applyEvent(initialState('movement'), { type: 'board', fen: 'f', moves: ['e4'] })
+    let s = applyEvent(initialState('movement'), { type: 'board', fen: 'f', moves: [{ san: 'e4', say: 'Avanza.' }] })
     s = applyEvent(s, { type: 'text', delta: 'x' })
     expect(s.board).toEqual({ fen: 'f', moves: ['e4'] })
     s = beginRequest(s, 'narrate')
@@ -30,6 +30,13 @@ describe('lesson session (pure logic)', () => {
     let s: LessonState = { ...initialState('movement'), segmentIdx: 2, phase: 'narrate' }
     s = applyEvent(s, { type: 'error', message: 'boom' })
     expect(s).toMatchObject({ segmentIdx: 2, phase: 'narrate', error: 'boom' })
+  })
+
+  it('asks for a different explanation by sending what was just said (only while waiting for "clear")', () => {
+    const s = { ...initialState('movement'), segmentIdx: 1, phase: 'await_clear' as const, lastNarration: 'Explicación vieja.' }
+    expect(buildRequest(s, { lang: 'es', name: 'Ana' }, 'no entendí').previous).toBe('Explicación vieja.')
+    expect(buildRequest({ ...s, phase: 'await_close' }, { lang: 'es', name: 'Ana' }, 'no').previous).toBeUndefined()
+    expect(buildRequest({ ...s, lastNarration: 'x'.repeat(2000) }, { lang: 'es', name: 'Ana' }, 'a').previous).toHaveLength(1500)
   })
 
   it('builds the request for the next step', () => {

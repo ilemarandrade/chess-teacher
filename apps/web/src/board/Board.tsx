@@ -1,22 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { buildPositions } from './positions'
 
-// Shows `fen` and plays `moves` one by one. Display only: pieces cannot be dragged.
-// A new fen/moves pair restarts the playback.
-export function Board({ fen, moves, stepMs = 1200 }: { fen: string; moves: string[]; stepMs?: number }) {
+// Shows `fen` after the first `applied` moves. Display only: pieces cannot be dragged.
+// The lesson decides when each move is applied, so the board moves in step with the voice.
+export function Board({ fen, moves, applied }: { fen: string; moves: string[]; applied: number }) {
   const positions = useMemo(() => buildPositions(fen, moves), [fen, moves])
-  const [step, setStep] = useState(0)
-
-  useEffect(() => {
-    setStep(0)
-    const timer = setInterval(() => setStep((s) => (s < positions.length - 1 ? s + 1 : s)), stepMs)
-    return () => clearInterval(timer)
-  }, [positions, stepMs])
 
   return (
     <div data-tour="board" style={{ width: 'min(100%, 360px)' }}>
-      <Chessboard options={{ position: positions[step], allowDragging: false, id: 'lesson-board' }} />
+      <Chessboard options={{ position: positions[Math.min(applied, positions.length - 1)], allowDragging: false, id: 'lesson-board' }} />
     </div>
   )
 }

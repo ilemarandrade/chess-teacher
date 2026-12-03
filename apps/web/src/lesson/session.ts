@@ -28,7 +28,7 @@ export function beginRequest(state: LessonState, phase: Phase): LessonState {
 export function applyEvent(state: LessonState, e: LessonEvent): LessonState {
   switch (e.type) {
     case 'text': return { ...state, lastNarration: state.lastNarration + e.delta }
-    case 'board': return { ...state, board: { fen: e.fen, moves: e.moves } }
+    case 'board': return { ...state, board: { fen: e.fen, moves: e.moves.map((m) => m.san) } }
     case 'error': return { ...state, error: e.message }
     case 'done': return { ...state, segmentIdx: e.segmentIdx, phase: e.phase }
     default: return state // 'action' (replay) is handled by the screen
@@ -47,6 +47,8 @@ export function buildRequest(
     segmentIdx: state.segmentIdx,
     phase: state.phase as LessonRequest['phase'],
     ...(userText !== undefined ? { userText } : {}),
+    // A re-explanation must not reuse the words of what was just said (the server caps it at 1500).
+    ...(state.phase === 'await_clear' && state.lastNarration ? { previous: state.lastNarration.slice(-1500) } : {}),
   }
 }
 
