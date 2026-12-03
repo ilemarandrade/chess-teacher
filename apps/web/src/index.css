@@ -1,3 +1,5 @@
+@layer legacy, theme, base, components, utilities;
+
 @import "tailwindcss";
 
 @theme static {

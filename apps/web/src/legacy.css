@@ -1,3 +1,4 @@
+@layer legacy {
 :root { font-family: system-ui, sans-serif; color: #1f2937; background: #f5f5f4; }
 body { margin: 0; }
 main { max-width: 640px; margin: 0 auto; padding: 1rem; }
@@ -13,3 +14,4 @@ input { padding: .5rem; border-radius: 8px; border: 1px solid #d1d5db; margin-ri
 progress { width: 100%; }
 .row { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; }
 .narration { min-height: 4rem; }
+}
