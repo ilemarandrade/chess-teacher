@@ -52,6 +52,15 @@ El grafo solo conoce la interfaz `LessonLlm` (`apps/api/src/llm.ts`). Para usar 
 - **Web (Cloudflare Pages):** comando de build `npm run build`, directorio de salida `apps/web/dist`, variable `VITE_API_URL` con la URL de Railway.
 - **Antes de compartir la demo:** CORS está abierto en v1 (`apps/api/src/app.ts`); restringirlo al dominio del frontend. Hay un límite de 60 peticiones/min por IP.
 
+## Experimento: llamada con Gemini Live
+
+Lección de voz a voz (`/live.html`), separada de la lección por turnos. La API emite una credencial temporal de Gemini bloqueada al tutor del módulo (`POST /api/live/token`); el navegador se conecta directo a Gemini y un controlador (`apps/web/src/live/controller.ts`) valida las herramientas `move`, `next_segment`, `off_topic` y `finish_module`, cuenta las faltas (3.ª falta = cierre) y aplica el límite de duración. Los eventos de texto (sin audio) van a `POST /api/trace` y de ahí a LangSmith.
+
+- Variables (`.env`): `GEMINI_API_KEY` (sin ella el experimento queda desactivado), `LIVE_MODEL`, `LIVE_API_VERSION`, `LIVE_VOICE`, `LIVE_MAX_SESSION_SECONDS`, `LIVE_PER_IP_PER_DAY`, `LIVE_GLOBAL_PER_DAY`, `LIVE_COOLDOWN_SECONDS`. Pon además un tope de gasto en Google Cloud Billing.
+- Probar con micrófono: `npm run dev` y abrir `http://localhost:5173/live.html` en Chrome.
+- Probar sin micrófono (texto contra Gemini real, usa el controlador real): con la API en marcha, `cd apps/api && npx tsx scripts/live-probe.ts lesson|offtopic|chessq [moduleId] [lang]`. Cada corrida cuesta unos centavos.
+- Hechos verificados y resultados: `docs/superpowers/notes/2026-12-03-gemini-live-facts.md` y `docs/superpowers/reports/2026-12-03-gemini-live-experiment-report.md`.
+
 ## Voz más natural (siguiente paso)
 
 La voz sale por la interfaz `VoiceOutput` (`apps/web/src/voice/output.ts`). Para usar un TTS neural (por ejemplo Chatterbox en una GPU serverless) basta con escribir otro adaptador; el agente y la API no cambian.
