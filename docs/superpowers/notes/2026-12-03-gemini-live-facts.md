@@ -96,3 +96,10 @@ Sources:
 - Tools are declared `NON_BLOCKING` (the default) and the controller returns immediately; use `thinkingLevel: MINIMAL` so `BLOCKING` stays an option if the experiment shows ordering problems.
 - Cost meter takes both tokens and audio seconds; primary estimate = seconds × per-minute price, tokens used when the server reports them.
 - Prices constant: input audio 0.005 $/min, output audio 0.018 $/min.
+
+## Findings from the installed SDK (`@google/genai` 3.7.0), 2026-12-03
+
+- `ai.authTokens.create({ config: { uses, expireTime, newSessionExpireTime, liveConnectConstraints: { model, config }, lockAdditionalFields } })`; the token string is `token.name`.
+- SDK doc comment: when `liveConnectConstraints` is set, **all** fields in the live config are locked and the client's own values are ignored (case 2). This answers the lockability question for the SDK; still ⚠ to confirm in the real run that the browser cannot override `systemInstruction` or `tools`.
+- SDK doc comment says ephemeral tokens are "Support in v1alpha only", while the website says `v1beta`. The API version is therefore configurable (`LIVE_API_VERSION`, default `v1beta`) and returned to the browser by the token endpoint. ⚠ Confirm in the first real run.
+- `ThinkingLevel.MINIMAL` exists; `Behavior.NON_BLOCKING` / `BLOCKING` exist.

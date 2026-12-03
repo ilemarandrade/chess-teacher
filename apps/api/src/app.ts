@@ -4,12 +4,15 @@ import { rateLimit } from 'express-rate-limit'
 import type { createContentLoader } from './content/loader'
 import type { LessonLlm } from './llm'
 import { examRouter } from './routes/exam'
+import { liveRouter, type LiveDeps } from './routes/live'
 import { lessonRouter } from './routes/lesson'
 import { modulesRouter } from './routes/modules'
 
 export interface AppDeps {
   llm: LessonLlm
   content: ReturnType<typeof createContentLoader>
+  /** Voice-to-voice lesson (Gemini Live). Mounted only when configured. */
+  live?: LiveDeps
 }
 
 // App factory. Kept separate from server.ts so tests can build the app
@@ -25,5 +28,6 @@ export function createApp(deps?: AppDeps): express.Express {
     res.json({ ok: true })
   })
   if (deps) app.use('/api', lessonRouter(deps.llm, deps.content), examRouter(deps.content), modulesRouter(deps.content))
+  if (deps?.live) app.use('/api', liveRouter(deps.live, deps.content))
   return app
 }
