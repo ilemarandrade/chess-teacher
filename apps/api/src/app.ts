@@ -1,11 +1,19 @@
 import cors from 'cors'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
+import type { createContentLoader } from './content/loader'
+import type { LessonLlm } from './llm'
+import { lessonRouter } from './routes/lesson'
+
+export interface AppDeps {
+  llm: LessonLlm
+  content: ReturnType<typeof createContentLoader>
+}
 
 // App factory. Kept separate from server.ts so tests can build the app
-// without opening a port. Later tasks mount the lesson / exam / modules
-// routers here.
-export function createApp(): express.Express {
+// without opening a port. Routes are mounted only when their dependencies
+// are given (tests of /health need no LLM).
+export function createApp(deps?: AppDeps): express.Express {
   const app = express()
   app.use(cors()) // open in v1; restrict to the web origin before sharing the demo
   app.use(express.json())
@@ -13,5 +21,6 @@ export function createApp(): express.Express {
   app.get('/health', (_req, res) => {
     res.json({ ok: true })
   })
+  if (deps) app.use('/api', lessonRouter(deps.llm, deps.content))
   return app
 }
