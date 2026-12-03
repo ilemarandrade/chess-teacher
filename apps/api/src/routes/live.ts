@@ -4,6 +4,7 @@ import type { createContentLoader } from '../content/loader'
 import type { Budget } from '../live/budget'
 import { buildTutorInstructions, publicSegments } from '../live/config'
 import type { TokenIssuer } from '../live/token-issuer'
+import type { TraceSink } from '../live/trace-sink'
 
 const Body = z.object({
   lang: z.enum(['es', 'en']),
@@ -17,6 +18,8 @@ export interface LiveDeps {
   maxSessionSeconds: number
   model: string
   apiVersion?: string
+  /** Where the browser's trace events go (LangSmith). */
+  sink?: TraceSink
 }
 
 // POST /api/live/token → a one-session Gemini credential locked to this module's tutor

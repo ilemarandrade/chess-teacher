@@ -5,6 +5,7 @@ import type { createContentLoader } from './content/loader'
 import type { LessonLlm } from './llm'
 import { examRouter } from './routes/exam'
 import { liveRouter, type LiveDeps } from './routes/live'
+import { traceRouter } from './routes/trace'
 import { lessonRouter } from './routes/lesson'
 import { modulesRouter } from './routes/modules'
 
@@ -29,5 +30,6 @@ export function createApp(deps?: AppDeps): express.Express {
   })
   if (deps) app.use('/api', lessonRouter(deps.llm, deps.content), examRouter(deps.content), modulesRouter(deps.content))
   if (deps?.live) app.use('/api', liveRouter(deps.live, deps.content))
+  if (deps?.live?.sink) app.use('/api', traceRouter(deps.live.sink, deps.live.budget))
   return app
 }

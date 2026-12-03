@@ -5,6 +5,7 @@ import { createApp } from './app'
 import { createContentLoader } from './content/loader'
 import { createBudget } from './live/budget'
 import { createGeminiTokenIssuer } from './live/token-issuer'
+import { createLangSmithSink } from './live/trace-sink'
 import { createLessonLlm } from './llm'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -37,6 +38,7 @@ const live = process.env.GEMINI_API_KEY
       maxSessionSeconds,
       model,
       apiVersion,
+      sink: createLangSmithSink(),
     }
   : undefined
 
