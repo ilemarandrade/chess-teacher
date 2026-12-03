@@ -1,8 +1,9 @@
 import { parseSse } from './sse'
+import type { LiveTokenResponse } from '../live/types'
 import type { ExamQuestionPublic, GradeResult, Lang, LessonEvent, LessonRequest, ModuleInfo } from './types'
 
 // In dev, Vite proxies /api to the API. In production set VITE_API_URL.
-const BASE = (import.meta.env?.VITE_API_URL as string | undefined) ?? ''
+export const BASE =(import.meta.env?.VITE_API_URL as string | undefined) ?? ''
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) throw new Error(`API error ${res.status}`)
@@ -33,3 +34,17 @@ export const gradeExam = (lang: Lang, answers: number[]) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ lang, answers }),
   }).then((r) => json<GradeResult>(r))
+
+/** Asks the API for a one-session Gemini credential for this module (Live experiment). */
+export async function fetchLiveToken(req: { lang: Lang; name: string; moduleId: string }): Promise<LiveTokenResponse> {
+  const res = await fetch(`${BASE}/api/live/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+  })
+  if (res.status === 429) {
+    const body = (await res.json().catch(() => ({}))) as { reason?: string }
+    throw new Error(`limit:${body.reason ?? 'unknown'}`)
+  }
+  return json<LiveTokenResponse>(res)
+}

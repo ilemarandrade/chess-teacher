@@ -19,3 +19,12 @@ export interface ToolResult {
   message: string
 }
 export type CloseReason = 'finished' | 'off_topic_limit' | 'time_limit'
+
+export interface LiveTokenResponse {
+  token: string
+  expiresAt: string
+  model: string
+  apiVersion: string
+  maxSessionSeconds: number
+  segments: PublicSegment[]
+}
