@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { fetchModules } from './api/client'
 import type { Lang, ModuleInfo } from './api/types'
 import { Header } from './components/Header'
 import { detectLang, t } from './i18n'
+import { Lesson } from './lesson/Lesson'
 import { ModuleMap } from './screens/ModuleMap'
 import { Welcome } from './screens/Welcome'
 import { createLocalStorageStore, type Progress, type ProgressStore } from './store/progress'
+import { createWebSpeechInput } from './voice/input'
+import { createWebSpeechOutput } from './voice/output'
 
 type Screen = 'map' | 'lesson' | 'exam'
 
@@ -21,6 +24,8 @@ export default function App({ store = createLocalStorageStore(), loadModules = f
   const [modules, setModules] = useState<ModuleInfo[]>([])
   const [screen, setScreen] = useState<Screen>('map')
   const [openModule, setOpenModule] = useState<string | null>(null)
+  const voice = useMemo(createWebSpeechOutput, [])
+  const input = useMemo(createWebSpeechInput, [])
 
   useEffect(() => {
     loadModules(lang).then(setModules).catch(() => setModules([]))
@@ -54,10 +59,22 @@ export default function App({ store = createLocalStorageStore(), loadModules = f
           }}
           onExam={() => setScreen('exam')}
         />
+      ) : screen === 'lesson' && openModule ? (
+        <Lesson
+          key={openModule}
+          lang={lang}
+          name={progress.name}
+          moduleId={openModule}
+          title={modules.find((m) => m.id === openModule)?.title ?? ''}
+          progress={progress}
+          onProgress={update}
+          onExit={() => setScreen('map')}
+          voice={voice}
+          input={input}
+        />
       ) : (
-        // Lesson and Exam screens are added in later tasks.
+        // The Exam screen is added in the next task.
         <section className="card">
-          <p>{openModule ?? ''}</p>
           <button onClick={() => setScreen('map')}>{t(lang, 'back')}</button>
         </section>
       )}
