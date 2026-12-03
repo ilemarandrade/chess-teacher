@@ -1,122 +1,66 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { fetchModules } from './api/client'
+import type { Lang, ModuleInfo } from './api/types'
+import { Header } from './components/Header'
+import { detectLang, t } from './i18n'
+import { ModuleMap } from './screens/ModuleMap'
+import { Welcome } from './screens/Welcome'
+import { createLocalStorageStore, type Progress, type ProgressStore } from './store/progress'
 
-function App() {
-  const [count, setCount] = useState(0)
+type Screen = 'map' | 'lesson' | 'exam'
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+interface Props {
+  store?: ProgressStore
+  loadModules?: (lang: Lang) => Promise<ModuleInfo[]>
 }
 
-export default App
+// Top-level state: the saved Progress (or none → welcome) and which screen is open.
+export default function App({ store = createLocalStorageStore(), loadModules = fetchModules }: Props) {
+  const [progress, setProgress] = useState<Progress | null>(() => store.load())
+  const [lang, setLang] = useState<Lang>(() => progress?.lang ?? detectLang(navigator.language))
+  const [modules, setModules] = useState<ModuleInfo[]>([])
+  const [screen, setScreen] = useState<Screen>('map')
+  const [openModule, setOpenModule] = useState<string | null>(null)
+
+  useEffect(() => {
+    loadModules(lang).then(setModules).catch(() => setModules([]))
+  }, [lang, loadModules])
+
+  const update = (next: Progress) => {
+    store.save(next)
+    setProgress(next)
+  }
+  const changeLang = (l: Lang) => {
+    setLang(l)
+    if (progress) update({ ...progress, lang: l })
+  }
+
+  return (
+    <main>
+      <Header lang={lang} onLang={changeLang} />
+      {!progress ? (
+        <Welcome
+          lang={lang}
+          onStart={(name) => update({ name, lang, tourSeen: false, completed: [], segmentByModule: {} })}
+        />
+      ) : screen === 'map' ? (
+        <ModuleMap
+          lang={lang}
+          modules={modules}
+          progress={progress}
+          onOpen={(id) => {
+            setOpenModule(id)
+            setScreen('lesson')
+          }}
+          onExam={() => setScreen('exam')}
+        />
+      ) : (
+        // Lesson and Exam screens are added in later tasks.
+        <section className="card">
+          <p>{openModule ?? ''}</p>
+          <button onClick={() => setScreen('map')}>{t(lang, 'back')}</button>
+        </section>
+      )}
+    </main>
+  )
+}

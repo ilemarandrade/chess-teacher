@@ -5,6 +5,7 @@ import type { createContentLoader } from './content/loader'
 import type { LessonLlm } from './llm'
 import { examRouter } from './routes/exam'
 import { lessonRouter } from './routes/lesson'
+import { modulesRouter } from './routes/modules'
 
 export interface AppDeps {
   llm: LessonLlm
@@ -22,6 +23,6 @@ export function createApp(deps?: AppDeps): express.Express {
   app.get('/health', (_req, res) => {
     res.json({ ok: true })
   })
-  if (deps) app.use('/api', lessonRouter(deps.llm, deps.content), examRouter(deps.content))
+  if (deps) app.use('/api', lessonRouter(deps.llm, deps.content), examRouter(deps.content), modulesRouter(deps.content))
   return app
 }

@@ -1,0 +1,73 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../App'
+import type { ModuleInfo } from '../api/types'
+import type { Progress, ProgressStore } from '../store/progress'
+import { ModuleMap } from './ModuleMap'
+import { Welcome } from './Welcome'
+
+const modules: ModuleInfo[] = ['board', 'movement', 'capture-check', 'mate-draw', 'opening'].map((id) => ({
+  id,
+  title: `Módulo ${id}`,
+  segments: 3,
+}))
+const progress = (completed: string[]): Progress => ({
+  name: 'Ana',
+  lang: 'es',
+  tourSeen: true,
+  completed,
+  segmentByModule: {},
+})
+
+function memoryStore(initial: Progress | null): ProgressStore {
+  let data = initial
+  return { load: () => data, save: (p) => void (data = p), clear: () => void (data = null) }
+}
+
+beforeEach(() => localStorage.clear())
+
+describe('Welcome', () => {
+  it('does not enable Start for a name with only spaces', async () => {
+    render(<Welcome lang="es" onStart={() => {}} />)
+    await userEvent.type(screen.getByPlaceholderText('Escribe tu nombre'), '   ')
+    expect(screen.getByRole('button', { name: 'Comenzar' })).toBeDisabled()
+  })
+
+  it('calls onStart with the trimmed name', async () => {
+    const onStart = vi.fn()
+    render(<Welcome lang="es" onStart={onStart} />)
+    await userEvent.type(screen.getByPlaceholderText('Escribe tu nombre'), ' Ana ')
+    await userEvent.click(screen.getByRole('button', { name: 'Comenzar' }))
+    expect(onStart).toHaveBeenCalledWith('Ana')
+  })
+})
+
+describe('ModuleMap', () => {
+  const noop = () => {}
+  it('keeps the exam locked with 4 of 5 done and says 1 module is missing', () => {
+    render(<ModuleMap lang="es" modules={modules} progress={progress(modules.slice(0, 4).map((m) => m.id))} onOpen={noop} onExam={noop} />)
+    expect(screen.getByText('4 de 5 módulos')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hacer la prueba' })).toBeDisabled()
+    expect(screen.getByText('Completa 1 módulo más para habilitar la prueba')).toBeInTheDocument()
+  })
+
+  it('unlocks the exam when all 5 are done', () => {
+    render(<ModuleMap lang="es" modules={modules} progress={progress(modules.map((m) => m.id))} onOpen={noop} onExam={noop} />)
+    expect(screen.getByRole('button', { name: 'Hacer la prueba' })).toBeEnabled()
+  })
+})
+
+describe('App', () => {
+  beforeEach(() => void vi.spyOn(navigator, 'language', 'get').mockReturnValue('es-MX'))
+
+  it('shows the welcome screen with an empty store', async () => {
+    render(<App store={memoryStore(null)} loadModules={async () => modules} />)
+    expect(screen.getByPlaceholderText('Escribe tu nombre')).toBeInTheDocument()
+  })
+
+  it('shows the map when valid progress exists', async () => {
+    render(<App store={memoryStore(progress(['board']))} loadModules={async () => modules} />)
+    await waitFor(() => expect(screen.getByText('1 de 5 módulos')).toBeInTheDocument())
+  })
+})
