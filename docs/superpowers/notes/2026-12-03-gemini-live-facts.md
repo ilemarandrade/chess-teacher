@@ -108,3 +108,12 @@ Sources:
 
 - `usageMetadata` DOES carry input-side counts: `promptTokenCount`, `promptTokensDetails[]`, `responseTokenCount`, `responseTokensDetails[]`, `thoughtsTokenCount`, `totalTokenCount`. Whether they are cumulative or per message is ⚠ unverified; the transport reports increments assuming cumulative (never negative).
 - Server message fields: `serverContent` (`modelTurn.parts[].inlineData`, `turnComplete`, `interrupted`, `inputTranscription`, `outputTranscription`), `toolCall.functionCalls[]`, `toolCallCancellation`, `goAway`.
+
+## Verified against the real API (text-driven probe, 2026-12-03)
+
+Run with `apps/api/scripts/live-probe.ts` (text turns, real controller, real `gemini-4-live`).
+
+- Token issuing works: `authTokens.create` with `liveConnectConstraints` on `v1beta`, token name starts `auth_tokens/…`. Browser-style connect with the token and only `{ responseModalities: [AUDIO] }` still produced a tutor that followed the locked system instruction and called the declared tools → the config lock works for `systemInstruction` and `tools` (a client override was not attempted).
+- Tools are called with the default non-blocking behavior and the tutor keeps talking while the response is sent; `move` calls arrived in order.
+- `usageMetadata`: one message per generation; `promptTokenCount` is the WHOLE context for that generation (grows each turn: 905, 1582, 1633, 2081, 2361), `responseTokenCount` is only that response (536, 6, 385, 197, 114), `thoughtsTokenCount` separate. They are summed, not diffed (the earlier "cumulative" assumption was wrong). `promptTokensDetails` splits TEXT (instructions) and AUDIO (prior tutor audio replayed as input).
+- Time to first audio after a text turn: 577–1250 ms (median ≈ 0.75 s), includes the network from this machine.

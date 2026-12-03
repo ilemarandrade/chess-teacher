@@ -32,10 +32,6 @@ export function createGeminiTransport(
   handlers: TransportHandlers,
 ): LiveTransport {
   let session: Session | undefined
-  // The API reports cumulative counts per message; the meter wants the increment.
-  let lastIn = 0
-  let lastOut = 0
-
   function onMessage(m: LiveServerMessage) {
     const content = m.serverContent
     for (const part of content?.modelTurn?.parts ?? []) {
@@ -51,11 +47,13 @@ export function createGeminiTransport(
       handlers.onToolCall(call.id ?? '', call.name ?? '', (call.args ?? {}) as Record<string, unknown>)
     }
     if (m.usageMetadata) {
-      const input = m.usageMetadata.promptTokenCount ?? 0
-      const output = m.usageMetadata.responseTokenCount ?? 0
-      handlers.onUsage({ inputTokens: Math.max(0, input - lastIn), outputTokens: Math.max(0, output - lastOut) })
-      lastIn = Math.max(lastIn, input)
-      lastOut = Math.max(lastOut, output)
+      // Measured against the real API: every message describes ONE generation (the prompt
+      // includes the whole context so far), so counts are summed, not diffed. Thinking tokens
+      // are billed as output.
+      handlers.onUsage({
+        inputTokens: m.usageMetadata.promptTokenCount ?? 0,
+        outputTokens: (m.usageMetadata.responseTokenCount ?? 0) + (m.usageMetadata.thoughtsTokenCount ?? 0),
+      })
     }
     if (content?.turnComplete) handlers.onTurnComplete()
   }
