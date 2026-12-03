@@ -24,7 +24,10 @@ function makeCall(state: Partial<CallState> = {}): Call {
   return { state: { ...inCall, ...state }, start: vi.fn(), hangUp: vi.fn(), setMuted: vi.fn() }
 }
 
-const show = (call: Call, onExit = vi.fn()) => ({ onExit, ...render(<CallScreen lang="es" title="El tablero" call={call} onExit={onExit} />) })
+const show = (call: Call, onExit = vi.fn()) => ({
+  onExit,
+  ...render(<CallScreen lang="es" title="El tablero" call={call} moduleNumber={2} hasNext onNext={vi.fn()} onExit={onExit} />),
+})
 
 describe('CallScreen', () => {
   it('idle shows the title and a "Llamar al tutor" button that starts the call', async () => {
@@ -71,7 +74,7 @@ describe('CallScreen', () => {
     await userEvent.click(mute)
     expect(call.setMuted).toHaveBeenCalledWith(true)
     const muted = makeCall({ muted: true })
-    rerender(<CallScreen lang="es" title="El tablero" call={muted} onExit={onExit} />)
+    rerender(<CallScreen lang="es" title="El tablero" call={muted} moduleNumber={2} hasNext onNext={vi.fn()} onExit={onExit} />)
     const unmute = screen.getByRole('button', { name: 'Activar micrófono' })
     expect(unmute).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(unmute)
@@ -100,5 +103,34 @@ describe('CallScreen', () => {
     show(makeCall())
     expect(screen.queryByRole('button', { name: /Escribir/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('with 3 strikes says there are no warnings left', () => {
+    show(makeCall({ strikes: 3 }))
+    expect(screen.getByText('No quedan avisos')).toBeInTheDocument()
+  })
+
+  it('connecting at step 2 marks only the second step as current', () => {
+    show(makeCall({ phase: 'connecting', step: 2 }))
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(3)
+    expect(items[1]).toHaveAttribute('aria-current', 'step')
+    expect(items[0]).not.toHaveAttribute('aria-current')
+    expect(items[2]).not.toHaveAttribute('aria-current')
+  })
+
+  it('failed shows the panel; its buttons retry and exit', async () => {
+    const call = makeCall({ phase: 'failed', failure: 'connection' })
+    const { onExit } = show(call)
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(call.start).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Volver al mapa' }))
+    expect(onExit).toHaveBeenCalledTimes(1)
+  })
+
+  it('ended with a reason shows the panel', () => {
+    show(makeCall({ phase: 'ended', endReason: 'time_limit' }), vi.fn())
+    expect(screen.getByRole('heading', { name: 'Se acabó el tiempo' })).toBeInTheDocument()
   })
 })

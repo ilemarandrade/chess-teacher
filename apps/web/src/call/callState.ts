@@ -34,6 +34,7 @@ export type CallAction =
   | { type: 'failed'; failure: CallFailure }
 
 const MAX_STRIKES = 3
+const MAX_CAPTION_CHARS = 300
 
 export const initialCallState: CallState = {
   phase: 'idle',
@@ -67,8 +68,8 @@ export function callReducer(s: CallState, a: CallAction): CallState {
     case 'tick':
       return { ...s, secondsLeft: a.secondsLeft }
     case 'caption': {
-      // Transcripts arrive in small chunks: keep appending while the same side is talking.
-      const text = s.caption?.role === a.role ? s.caption.text + a.text : a.text
+      // Transcripts arrive in small chunks: keep appending while the same side is talking, keeping a bounded tail.
+      const text = (s.caption?.role === a.role ? s.caption.text + a.text : a.text).slice(-MAX_CAPTION_CHARS)
       return { ...s, caption: { role: a.role, text } }
     }
     case 'muted':

@@ -1,0 +1,91 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { CallPanel } from './CallPanel'
+import type { CallEnd, CallFailure } from './callState'
+
+type Over = { failure?: CallFailure; end?: CallEnd; strikes?: number; hasNext?: boolean }
+
+function show(over: Over) {
+  const h = { onRetry: vi.fn(), onBack: vi.fn(), onNext: vi.fn() }
+  render(<CallPanel lang="es" strikes={0} hasNext moduleNumber={2} {...h} {...over} />)
+  return h
+}
+
+const buttons = () => screen.queryAllByRole('button').map((b) => b.textContent)
+
+describe('CallPanel', () => {
+  it('mic: retry microphone + back', async () => {
+    const h = show({ failure: 'mic' })
+    expect(screen.getByRole('alert')).toHaveTextContent('micrófono')
+    expect(buttons()).toEqual(['Reintentar micrófono', 'Volver al mapa'])
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar micrófono' }))
+    expect(h.onRetry).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Volver al mapa' }))
+    expect(h.onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('connection: retry + back', async () => {
+    const h = show({ failure: 'connection' })
+    expect(screen.getByRole('heading', { name: 'No pudimos conectar' })).toBeInTheDocument()
+    expect(buttons()).toEqual(['Reintentar', 'Volver al mapa'])
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(h.onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('cut: retry + back and says the progress was kept', async () => {
+    const h = show({ failure: 'cut' })
+    expect(screen.getByRole('heading', { name: 'Se cortó la llamada' })).toBeInTheDocument()
+    expect(screen.getByText(/progreso se guardó/)).toBeInTheDocument()
+    expect(buttons()).toEqual(['Reintentar', 'Volver al mapa'])
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(h.onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['limit_daily', 'Límite diario alcanzado'],
+    ['limit_global', 'El tutor está muy ocupado'],
+    ['cooldown', 'Espera un momento'],
+  ] as const)('%s: back only', async (failure, title) => {
+    const h = show({ failure })
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+    expect(buttons()).toEqual(['Volver al mapa'])
+    await userEvent.click(screen.getByRole('button', { name: 'Volver al mapa' }))
+    expect(h.onBack).toHaveBeenCalledTimes(1)
+    expect(h.onRetry).not.toHaveBeenCalled()
+  })
+
+  it('off_topic_limit: back only, with the strikes note', () => {
+    show({ end: 'off_topic_limit', strikes: 3 })
+    expect(screen.getByRole('heading', { name: 'Llamada cerrada' })).toBeInTheDocument()
+    expect(screen.getByText('Avisos usados: 3 de 3')).toBeInTheDocument()
+    expect(buttons()).toEqual(['Volver al mapa'])
+  })
+
+  it('time_limit: continue module (retry) + back', async () => {
+    const h = show({ end: 'time_limit' })
+    expect(screen.getByRole('heading', { name: 'Se acabó el tiempo' })).toBeInTheDocument()
+    expect(buttons()).toEqual(['Continuar módulo', 'Volver al mapa'])
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar módulo' }))
+    expect(h.onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('finished with a next module: next + back', async () => {
+    const h = show({ end: 'finished' })
+    expect(screen.getByRole('heading', { name: 'Módulo 2 completado' })).toBeInTheDocument()
+    expect(buttons()).toEqual(['Siguiente módulo', 'Volver al mapa'])
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente módulo' }))
+    expect(h.onNext).toHaveBeenCalledTimes(1)
+    expect(h.onRetry).not.toHaveBeenCalled()
+  })
+
+  it('finished on the last module: back only', () => {
+    show({ end: 'finished', hasNext: false })
+    expect(buttons()).toEqual(['Volver al mapa'])
+  })
+
+  it('renders in English', () => {
+    render(<CallPanel lang="en" strikes={0} hasNext moduleNumber={1} failure="connection" onRetry={vi.fn()} onBack={vi.fn()} onNext={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
+})

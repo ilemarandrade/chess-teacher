@@ -215,4 +215,100 @@ describe('useLiveCall', () => {
       vi.useRealTimers()
     }
   })
+
+  it('a synchronous throw while creating the session fails with connection and releases everything', async () => {
+    const f = fakeDeps()
+    f.raw.startLiveSession.mockImplementation(() => {
+      throw new Error('boom')
+    })
+    const clear = vi.spyOn(globalThis, 'clearInterval')
+    const { result } = renderHook(() => useLiveCall(props, f.deps))
+    act(() => result.current.start())
+    await waitFor(() => expect(result.current.state.phase).toBe('failed'))
+    expect(result.current.state.failure).toBe('connection')
+    expect(f.mic.stop).toHaveBeenCalledTimes(1)
+    expect(f.player.close).toHaveBeenCalledTimes(1)
+    expect(clear).toHaveBeenCalled()
+    clear.mockRestore()
+    // The busy guard was reset: a retry starts again.
+    f.raw.startLiveSession.mockImplementation((d: LiveSessionDeps) => {
+      f.handle.hangUp.mockImplementation(() => d.onClosed('hangup'))
+      return f.handle
+    })
+    act(() => result.current.start())
+    await waitFor(() => expect(f.raw.startLiveSession).toHaveBeenCalledTimes(2))
+  })
+
+  it('a mic that resolves after unmount is stopped and nothing else starts', async () => {
+    const f = fakeDeps()
+    let resolveMic: (m: typeof f.mic) => void = () => {}
+    f.raw.startMicrophone.mockImplementation(() => new Promise((r) => (resolveMic = r)))
+    const { result, unmount } = renderHook(() => useLiveCall(props, f.deps))
+    act(() => result.current.start())
+    await waitFor(() => expect(f.raw.startMicrophone).toHaveBeenCalled())
+    unmount()
+    await act(async () => resolveMic(f.mic))
+    expect(f.mic.stop).toHaveBeenCalledTimes(1)
+    expect(f.raw.fetchLiveToken).not.toHaveBeenCalled()
+    expect(f.raw.startLiveSession).not.toHaveBeenCalled()
+  })
+
+  it('onClosed(error) is connection while connecting and cut in call', async () => {
+    const a = fakeDeps()
+    const first = await startCall(a)
+    act(() => a.session().onClosed('error'))
+    expect(first.result.current.state).toMatchObject({ phase: 'failed', failure: 'connection' })
+
+    const b = fakeDeps()
+    const second = await startCall(b)
+    act(() => b.session().onCaption('tutor', 'Hola'))
+    act(() => b.session().onClosed('error'))
+    expect(second.result.current.state).toMatchObject({ phase: 'failed', failure: 'cut' })
+  })
+
+  it.each(['failed', 'ended'] as const)('retry after %s creates new resources and fetches a new token', async (how) => {
+    const f = fakeDeps()
+    const { result } = await startCall(f)
+    if (how === 'failed') act(() => f.session().onClosed('error'))
+    else act(() => f.session().onClosed('finished'))
+    expect(result.current.state.phase).toBe(how)
+    act(() => result.current.start())
+    await waitFor(() => expect(f.raw.startLiveSession).toHaveBeenCalledTimes(2))
+    expect(f.raw.startMicrophone).toHaveBeenCalledTimes(2)
+    expect(f.raw.fetchLiveToken).toHaveBeenCalledTimes(2)
+    expect(f.raw.createPlayer).toHaveBeenCalledTimes(2)
+    expect(result.current.state).toMatchObject({ phase: 'connecting', step: 3 })
+  })
+
+  it('mic chunks before the session exists are not sent', async () => {
+    const f = fakeDeps()
+    let resolveToken: (t: LiveTokenResponse) => void = () => {}
+    f.raw.fetchLiveToken.mockImplementation(() => new Promise((r) => (resolveToken = r)))
+    const { result } = renderHook(() => useLiveCall(props, f.deps))
+    act(() => result.current.start())
+    await waitFor(() => expect(f.raw.fetchLiveToken).toHaveBeenCalled())
+    f.chunk(new Int16Array(4))
+    expect(f.handle.sendAudio).not.toHaveBeenCalled()
+    await act(async () => resolveToken(token))
+    await waitFor(() => expect(f.raw.startLiveSession).toHaveBeenCalled())
+    f.chunk(new Int16Array(4))
+    expect(f.handle.sendAudio).toHaveBeenCalledTimes(1)
+  })
+
+  it('callbacks of a cancelled attempt no longer dispatch', async () => {
+    const f = fakeDeps()
+    const { result } = await startCall(f)
+    const s = f.session()
+    act(() => result.current.hangUp())
+    const before = result.current.state
+    act(() => {
+      s.onBoard({ fen: 'x', moves: [], applied: 0 })
+      s.onSegment(2)
+      s.onCaption('tutor', 'tarde')
+      s.onEvent?.({ t: 0, type: 'strike', count: 3 })
+      s.player.play(new Int16Array(2))
+    })
+    expect(result.current.state).toEqual(before)
+    expect(f.player.play).not.toHaveBeenCalled()
+  })
 })

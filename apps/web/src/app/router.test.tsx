@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ModuleInfo } from '../api/types'
+import type { LiveSessionDeps } from '../live/session'
 import type { CallDeps } from '../call/useLiveCall'
 import type { Progress, ProgressStore } from '../store/progress'
 import { createAppRouter } from './router'
@@ -81,5 +82,62 @@ describe('router', () => {
   it('sends unknown paths to /', async () => {
     const r = open('/nope', null)
     await waitFor(() => expect(r.state.location.pathname).toBe('/'))
+  })
+
+  describe('module completion', () => {
+    const token = { token: 't', expiresAt: '', model: 'm', apiVersion: 'v1alpha', maxSessionSeconds: 900, segments: [{ index: 0 }] }
+
+    function openCall() {
+      let session: LiveSessionDeps | undefined
+      const handle = { hangUp: vi.fn(), sendAudio: vi.fn() }
+      const callDeps = {
+        startMicrophone: vi.fn(async () => ({ stop: vi.fn() })),
+        fetchLiveToken: vi.fn(async () => token),
+        createPlayer: vi.fn(() => ({ play: vi.fn(), stopNow: vi.fn(), close: vi.fn() })),
+        startLiveSession: vi.fn((d: LiveSessionDeps) => {
+          session = d
+          handle.hangUp.mockImplementation(() => d.onClosed('hangup'))
+          return handle
+        }),
+      } as unknown as CallDeps
+      const save = vi.fn()
+      const store: ProgressStore = { load: () => progress([]), save, clear: () => {} }
+      const router = createAppRouter({ store, loadModules: async () => modules, callDeps }, ['/leccion/board'])
+      render(<RouterProvider router={router} />)
+      return { router, save, session: () => session!, callDeps }
+    }
+
+    async function connect(t: ReturnType<typeof openCall>) {
+      await userEvent.click(await screen.findByRole('button', { name: 'Llamar al tutor' }))
+      await waitFor(() => expect(t.callDeps.startLiveSession).toHaveBeenCalled())
+    }
+
+    it('a finished call completes the module once and next goes to the next lesson', async () => {
+      const t = openCall()
+      await connect(t)
+      act(() => t.session().onClosed('finished'))
+      expect(await screen.findByRole('heading', { name: 'Módulo 1 completado' })).toBeInTheDocument()
+      const saved = t.save.mock.calls.map((c) => c[0] as Progress).filter((p) => p.completed.includes('board'))
+      expect(saved).toHaveLength(1)
+      await userEvent.click(screen.getByRole('button', { name: 'Siguiente módulo' }))
+      await waitFor(() => expect(t.router.state.location.pathname).toBe('/leccion/movement'))
+    })
+
+    it.each(['off_topic_limit', 'time_limit', 'error'] as const)('a %s end does not complete the module', async (reason) => {
+      const t = openCall()
+      await connect(t)
+      act(() => t.session().onClosed(reason))
+      await screen.findByRole('alert')
+      expect(t.save.mock.calls.some((c) => (c[0] as Progress).completed.includes('board'))).toBe(false)
+    })
+
+    it('a manual hang up does not complete the module', async () => {
+      const t = openCall()
+      await connect(t)
+      act(() => t.session().onCaption('tutor', 'Hola'))
+      await userEvent.click(screen.getByRole('button', { name: 'Colgar' }))
+      await waitFor(() => expect(t.router.state.location.pathname).toBe('/modulos'))
+      expect(t.save.mock.calls.some((c) => (c[0] as Progress).completed.includes('board'))).toBe(false)
+    })
   })
 })

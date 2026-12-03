@@ -21,6 +21,12 @@ export interface ProgressStore {
   clear(): void
 }
 
+/** Marks a module as finished (once) and forgets its in-progress segment. */
+export function completeModule(p: Progress, moduleId: string): Progress {
+  const { [moduleId]: _drop, ...segmentByModule } = p.segmentByModule
+  return { ...p, completed: p.completed.includes(moduleId) ? p.completed : [...p.completed, moduleId], segmentByModule }
+}
+
 function isProgress(x: unknown): x is Progress {
   const p = x as Progress
   return (

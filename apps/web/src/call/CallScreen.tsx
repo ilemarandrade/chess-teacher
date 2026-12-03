@@ -7,6 +7,7 @@ import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Chip } from '../ui/Chip'
 import { Segmented } from '../ui/Segmented'
+import { CallPanel } from './CallPanel'
 import type { CallState } from './callState'
 import { formatClock } from './formatClock'
 import { moveLabel } from './moveLabel'
@@ -16,6 +17,10 @@ interface Props {
   lang: Lang
   title: string
   call: ReturnType<typeof useLiveCall>
+  /** 1-based position of the module in the course. */
+  moduleNumber: number
+  hasNext: boolean
+  onNext(): void
   onExit(): void
 }
 
@@ -29,7 +34,7 @@ function boardLabel(lang: Lang, board: NonNullable<CallState['board']>) {
 
 const Title = ({ children }: { children: string }) => <h1 className="font-sans text-2xl font-bold text-ink">{children}</h1>
 
-export function CallScreen({ lang, title, call, onExit }: Props) {
+export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, onExit }: Props) {
   const { state } = call
   const [boardHidden, setBoardHidden] = useState(false)
 
@@ -42,27 +47,53 @@ export function CallScreen({ lang, title, call, onExit }: Props) {
     )
   }
 
-  // Placeholders: the connecting, failed and ended panels arrive in the next task.
-  if (state.phase !== 'in_call') {
+  if (state.phase === 'connecting') {
+    const steps: StringKey[] = ['connStep1', 'connStep2', 'connStep3']
     return (
-      <Card as="section" className="mx-auto flex max-w-md flex-col items-start gap-4">
+      <Card as="section" aria-label={t(lang, 'connStepsLabel')} className="mx-auto flex max-w-md flex-col items-start gap-4">
         <Title>{title}</Title>
-        {state.phase === 'connecting' ? (
-          <p role="status">{t(lang, 'loading')}</p>
-        ) : (
-          <>
-            {state.phase === 'failed' && <p role="alert">{t(lang, 'errorGeneric')}</p>}
-            <div className="flex flex-wrap gap-3">
-              {state.phase === 'failed' && <Button onClick={call.start}>{t(lang, 'retry')}</Button>}
-              <Button variant="secondary" onClick={onExit}>
-                {t(lang, 'back')}
-              </Button>
-            </div>
-          </>
-        )}
+        <ol className="flex w-full flex-col gap-2">
+          {steps.map((key, i) => {
+            const n = i + 1
+            const current = n === state.step
+            const done = n < state.step
+            return (
+              <li
+                key={key}
+                aria-current={current ? 'step' : undefined}
+                className={`flex min-h-11 items-center gap-3 border-[3px] border-ink px-3 py-2 font-bold ${current ? 'bg-tan text-ink' : done ? 'bg-paper text-ink' : 'bg-cream text-ink/60'}`}
+              >
+                <span aria-hidden="true">{done ? '✓' : n}</span>
+                {t(lang, key)}
+              </li>
+            )
+          })}
+        </ol>
+        <p role="status" className="text-sm text-ink/70">
+          {t(lang, 'loading')}
+        </p>
       </Card>
     )
   }
+
+  // A manual hang up (ended without a reason) is handled by the caller, which leaves the screen.
+  if (state.phase === 'failed' || (state.phase === 'ended' && state.endReason)) {
+    return (
+      <CallPanel
+        lang={lang}
+        failure={state.failure}
+        end={state.endReason}
+        strikes={state.strikes}
+        hasNext={hasNext}
+        moduleNumber={moduleNumber}
+        onRetry={call.start}
+        onBack={onExit}
+        onNext={onNext}
+      />
+    )
+  }
+
+  if (state.phase !== 'in_call') return null
 
   const showBoard = !boardHidden && state.board
   return (

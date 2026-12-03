@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createLocalStorageStore, type Progress } from './progress'
+import { completeModule, createLocalStorageStore, type Progress } from './progress'
 
 const valid: Progress = {
   name: 'Ana',
@@ -50,5 +50,16 @@ describe('localStorage progress store', () => {
     store.save(valid)
     store.clear()
     expect(store.load()).toBeNull()
+  })
+})
+
+describe('completeModule', () => {
+  it('adds the id once and drops its segment entry', () => {
+    const p: Progress = { ...valid, completed: [], segmentByModule: { movement: 2, board: 1 } }
+    const done = completeModule(p, 'movement')
+    expect(done.completed).toEqual(['movement'])
+    expect(done.segmentByModule).toEqual({ board: 1 })
+    expect(completeModule(done, 'movement')).toEqual(done)
+    expect(p.completed).toEqual([])
   })
 })

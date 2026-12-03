@@ -63,4 +63,13 @@ describe('callReducer', () => {
     expect(s).toMatchObject({ phase: 'connecting', step: 1 })
     expect(s.failure).toBeUndefined()
   })
+
+  it('keeps only a bounded tail of a long caption', () => {
+    let s = initialCallState
+    for (let i = 0; i < 100; i++) s = callReducer(s, { type: 'caption', role: 'tutor', text: 'abcdefghij' })
+    expect(s.caption!.text.length).toBeLessThanOrEqual(300)
+    expect(s.caption!.text.length).toBeGreaterThan(0)
+    s = callReducer(s, { type: 'caption', role: 'tutor', text: 'FIN' })
+    expect(s.caption!.text.endsWith('abcdefghijFIN')).toBe(true)
+  })
 })

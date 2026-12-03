@@ -101,49 +101,61 @@ export function useLiveCall(
     dispatch({ type: 'connected', segmentCount: token.segments.length, secondsLeft: token.maxSessionSeconds })
 
     // 3. Player + session; the call is "in" once the tutor is heard (or captioned).
-    const player = deps.createPlayer()
-    res.current.player = player
-    let spoke = false
-    const tutorSpoke = () => {
-      if (spoke) return
-      spoke = true
-      dispatch({ type: 'tutorSpoke' })
-    }
     const deadline = Date.now() + token.maxSessionSeconds * 1000
-    res.current.timer = setInterval(() => {
-      dispatch({ type: 'tick', secondsLeft: Math.max(0, Math.round((deadline - Date.now()) / 1000)) })
-    }, 1000)
     const sessionToken = token
-    res.current.session = deps.startLiveSession({
-      token: sessionToken,
-      lang,
-      sessionId: crypto.randomUUID(),
-      prices: GEMINI_LIVE_PRICES,
-      createTransport: (handlers) => createGeminiTransport(sessionToken.token, sessionToken.model, sessionToken.apiVersion, handlers),
-      postTrace,
-      player: {
-        play(pcm) {
-          tutorSpoke()
-          player.play(pcm)
+    try {
+      const player = deps.createPlayer()
+      res.current.player = player
+      let spoke = false
+      const tutorSpoke = () => {
+        if (spoke) return
+        spoke = true
+        dispatch({ type: 'tutorSpoke' })
+      }
+      res.current.timer = setInterval(() => {
+        dispatch({ type: 'tick', secondsLeft: Math.max(0, Math.round((deadline - Date.now()) / 1000)) })
+      }, 1000)
+      res.current.session = deps.startLiveSession({
+        token: sessionToken,
+        lang,
+        sessionId: crypto.randomUUID(),
+        prices: GEMINI_LIVE_PRICES,
+        createTransport: (handlers) => createGeminiTransport(sessionToken.token, sessionToken.model, sessionToken.apiVersion, handlers),
+        postTrace,
+        player: {
+          play(pcm) {
+            if (stale()) return
+            tutorSpoke()
+            player.play(pcm)
+          },
+          stopNow: () => player.stopNow(),
         },
-        stopNow: () => player.stopNow(),
-      },
-      onBoard: (board) => dispatch({ type: 'board', board }),
-      onSegment: (index) => dispatch({ type: 'segment', index }),
-      onCaption: (role, text) => {
-        if (role === 'tutor') tutorSpoke()
-        dispatch({ type: 'caption', role, text })
-      },
-      onEvent: (e) => {
-        if (e.type === 'strike') dispatch({ type: 'strike', count: e.count })
-      },
-      onClosed: (reason) => {
-        if (stale()) return
-        release(res, false)
-        busy.current = false
-        dispatch({ type: 'closed', reason })
-      },
-    })
+        onBoard: (board) => {
+          if (!stale()) dispatch({ type: 'board', board })
+        },
+        onSegment: (index) => {
+          if (!stale()) dispatch({ type: 'segment', index })
+        },
+        onCaption: (role, text) => {
+          if (stale()) return
+          if (role === 'tutor') tutorSpoke()
+          dispatch({ type: 'caption', role, text })
+        },
+        onEvent: (e) => {
+          if (!stale() && e.type === 'strike') dispatch({ type: 'strike', count: e.count })
+        },
+        onClosed: (reason) => {
+          if (stale()) return
+          release(res, false)
+          busy.current = false
+          dispatch({ type: 'closed', reason })
+        },
+      })
+    } catch {
+      // A synchronous throw must not leave the call stuck in "connecting" with live resources.
+      if (!stale()) fail('connection')
+      else release(res, false)
+    }
   }
 
   return {
