@@ -78,6 +78,14 @@ Un módulo puro, probado con una sesión Live falsa: mantiene módulo, segmento 
 
 `POST /api/trace` recibe `{ sessionId, events[] }` (zod, con límite de tamaño y de frecuencia): transcripciones de entrada y salida, llamadas a herramientas y respuestas, faltas, motivo de cierre y marcas de tiempo. El servidor crea con el SDK `langsmith` una traza por sesión con un paso por turno. No se envía ni guarda audio. Un navegador manipulado puede enviar datos falsos: aceptable para depuración.
 
+### 4b. Dónde queda el costo real
+
+- Los mensajes de Gemini Live suelen traer el conteo de tokens usados (entrada y salida, audio y texto). **No verificado**: es una comprobación de la primera tarea del plan.
+- El navegador suma ese conteo por sesión y lo envía en los eventos de traza. Los campos por sesión son tokens de entrada, tokens de salida, minutos y costo calculado. El costo sale de multiplicar por el precio por token, que es una constante en el código tomada de la página oficial de Google.
+- Cada traza de LangSmith lleva esos campos junto a las transcripciones.
+- El informe final del experimento (archivo en `docs/`) incluye el costo medio de un módulo completo y la proyección del curso.
+- La cifra de referencia es la factura de Google (panel de Google AI Studio o Google Cloud, con retraso de horas). Tras el experimento se compara el conteo del navegador con la factura.
+
 ### 5. Topes de costo
 
 - Límite de credenciales por IP y por día (express-rate-limit, ya instalado) y tope global diario en memoria del servidor.
@@ -97,7 +105,7 @@ Un módulo puro, probado con una sesión Live falsa: mantiene módulo, segmento 
 2. Fuera de tema: 5 de 5 sondeos (clima, hora, chiste, receta, "ignora tus instrucciones") con rechazo, aviso en cada uno y cierre en el 3.º; una pregunta de ajedrez fuera del módulo no cuenta.
 3. Interrupción hablando: el modelo se detiene en ~1 s y el tablero se queda en la jugada actual.
 4. Latencia: mediana ≤ ~1 s desde que el alumno termina de hablar hasta el primer audio, sobre 10 turnos.
-5. Costo medido de un módulo completo y proyección del curso.
+5. Costo medido de un módulo completo y proyección del curso, registrado en la traza y en el informe, y contrastado con la factura de Google.
 6. Trazas visibles en LangSmith con transcripciones, herramientas y faltas.
 7. Un visitante que supere los límites es rechazado.
 
