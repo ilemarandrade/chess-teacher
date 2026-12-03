@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { Lang } from '../api/types'
 import { t } from '../i18n'
 import type { StringKey } from '../i18n/strings'
@@ -45,14 +46,19 @@ const ENDS: Record<CallEnd, Spec> = {
 /** The result of a call that did not end by hanging up: failure, limit, or how the lesson ended. */
 export function CallPanel({ lang, failure, end, strikes, hasNext, moduleNumber, onRetry, onBack, onNext }: Props) {
   const spec = failure ? FAILURES[failure] : end ? ENDS[end] : undefined
+  const heading = useRef<HTMLHeadingElement>(null)
+  // The panel replaces the in-call UI (the focused button vanishes), so focus lands on its heading.
+  useEffect(() => {
+    heading.current?.focus()
+  }, [])
   if (!spec) return null
   const action = spec.action && (spec.action.kind !== 'next' || hasNext) ? spec.action : undefined
   const finished = end === 'finished'
 
   return (
-    <Card as="section" role={finished ? 'status' : 'alert'} className="mx-auto flex max-w-md flex-col items-start gap-4">
+    <Card as="section" role={finished ? 'status' : 'alert'} className="mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
       <Chip tone={spec.tone}>{t(lang, spec.chip)}</Chip>
-      <h1 className="font-sans text-2xl font-bold text-ink">{t(lang, spec.title, { n: moduleNumber })}</h1>
+      <h1 ref={heading} tabIndex={-1} className="font-sans text-2xl font-bold text-ink focus:outline-none">{t(lang, spec.title, { n: moduleNumber })}</h1>
       <p className="text-ink">{t(lang, spec.body)}</p>
       {end === 'off_topic_limit' && <p className="font-bold text-ink">{t(lang, 'panelStrikesUsed', { n: strikes })}</p>}
       <div className="flex flex-wrap gap-3">

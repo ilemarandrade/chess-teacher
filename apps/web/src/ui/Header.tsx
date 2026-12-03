@@ -11,7 +11,7 @@ interface Props {
 
 export function Header({ lang, onLang, langDisabled, onHelp }: Props) {
   return (
-    <header className="flex items-center justify-between gap-3 border-b-[3px] border-ink bg-cream px-4 py-3">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-ink bg-cream px-4 py-3">
       <div className="flex items-center gap-2">
         <span aria-hidden="true" className="grid size-11 place-items-center border-[3px] border-ink bg-brown text-2xl text-cream">
           ♞

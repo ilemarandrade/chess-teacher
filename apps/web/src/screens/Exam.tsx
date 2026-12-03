@@ -28,6 +28,9 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
   const [result, setResult] = useState<GradeResult | null>(null)
   const [muted, setMuted] = useState(false)
   const [failed, setFailed] = useState<'load' | 'grade' | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const inFlight = useRef(false)
+  const resultHeading = useRef<HTMLHeadingElement>(null)
   const intro = useRef(false)
 
   const say = (text: string) => {
@@ -57,9 +60,14 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [questions, index])
 
+  // The result replaces the whole screen, so move focus to its heading: that announces it reliably.
+  useEffect(() => {
+    if (result) resultHeading.current?.focus()
+  }, [result])
+
   if (!questions) {
     return (
-      <Card as="section" className="mx-auto max-w-2xl">
+      <Card as="section" className="mx-4 my-6 max-w-2xl md:mx-auto">
         {failed === 'load' ? (
           <div role="alert" className="flex flex-col items-start gap-3">
             <p className="font-bold">{t(lang, 'examLoadError')}</p>
@@ -74,11 +82,15 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
 
   if (result) {
     return (
-      <Card as="section" className="mx-auto flex max-w-2xl flex-col gap-5">
-        <div role="status" className="flex flex-col gap-1">
-          <p className="text-6xl font-black text-ink">{result.percent} %</p>
+      <Card as="section" className="mx-4 my-6 flex max-w-2xl flex-col gap-5 md:mx-auto">
+        <div className="flex flex-col gap-1">
+          <h1 ref={resultHeading} tabIndex={-1} aria-describedby="exam-summary" className="text-6xl font-black text-ink focus:outline-none">
+            {result.percent} %
+          </h1>
+          <div id="exam-summary" className="flex flex-col gap-1">
           <p className="text-lg font-bold">{t(lang, 'examCorrectOf', { correct: result.correct, total: result.total })}</p>
           <p>{t(lang, result.passed ? 'examPassed' : 'examFailed')}</p>
+          </div>
         </div>
         <section aria-labelledby="exam-answers" className="flex flex-col gap-2">
           <h2 id="exam-answers" className="text-base font-bold">{t(lang, 'examAnswers')}</h2>
@@ -110,19 +122,25 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
   const last = index === questions.length - 1
   const chosen = answers[index]
   const submit = async () => {
+    if (inFlight.current) return // no double submission while grading
+    inFlight.current = true
+    setSubmitting(true)
     setFailed(null)
     let graded: GradeResult
     try {
       graded = await grade(lang, answers) // answers stay in state, so Retry resends them
     } catch {
       return void setFailed('grade')
+    } finally {
+      inFlight.current = false
+      setSubmitting(false)
     }
     setResult(graded)
     onProgress({ ...progress, examResult: { percent: graded.percent, passed: graded.passed, at: new Date().toISOString() } })
   }
 
   return (
-    <Card as="section" className="mx-auto flex max-w-2xl flex-col gap-5">
+    <Card as="section" className="mx-4 my-6 flex max-w-2xl flex-col gap-5 md:mx-auto">
       <Segmented
         total={questions.length}
         filled={index}
@@ -161,12 +179,12 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
       {failed === 'grade' && (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="font-bold">{t(lang, 'examGradeError')}</p>
-          <Button variant="secondary" onClick={submit}>{t(lang, 'retry')}</Button>
+          <Button variant="secondary" disabled={submitting} onClick={submit}>{t(lang, 'retry')}</Button>
         </div>
       )}
       <div>
         {last ? (
-          <Button disabled={chosen === undefined} onClick={submit}>{t(lang, 'submit')}</Button>
+          <Button disabled={chosen === undefined || submitting} onClick={submit}>{t(lang, 'submit')}</Button>
         ) : (
           <Button disabled={chosen === undefined} onClick={() => setIndex(index + 1)}>{t(lang, 'next')}</Button>
         )}

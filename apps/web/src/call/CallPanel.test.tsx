@@ -15,6 +15,11 @@ function show(over: Over) {
 const buttons = () => screen.queryAllByRole('button').map((b) => b.textContent)
 
 describe('CallPanel', () => {
+  it('moves focus to the heading when it appears', () => {
+    show({ failure: 'connection' })
+    expect(screen.getByRole('heading', { name: 'No pudimos conectar' })).toHaveFocus()
+  })
+
   it('mic: retry microphone + back', async () => {
     const h = show({ failure: 'mic' })
     expect(screen.getByRole('alert')).toHaveTextContent('micrófono')

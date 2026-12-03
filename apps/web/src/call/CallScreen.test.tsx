@@ -119,6 +119,14 @@ describe('CallScreen', () => {
     expect(items[2]).not.toHaveAttribute('aria-current')
   })
 
+  it('connecting: a finished step has a visually hidden "Listo" text', () => {
+    show(makeCall({ phase: 'connecting', step: 3 }))
+    const items = screen.getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('Listo')
+    expect(items[1]).toHaveTextContent('Listo')
+    expect(items[2]).not.toHaveTextContent('Listo')
+  })
+
   it('failed shows the panel; its buttons retry and exit', async () => {
     const call = makeCall({ phase: 'failed', failure: 'connection' })
     const { onExit } = show(call)

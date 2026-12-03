@@ -24,4 +24,23 @@ describe('startLevelMeter', () => {
     await expect(startLevelMeter(() => {})).rejects.toThrow('no audio')
     expect(track.stop).toHaveBeenCalledTimes(2)
   })
+  it('resumes the context and closes it when the graph cannot be built', async () => {
+    const track = { stop: vi.fn() }
+    const stream = { getTracks: () => [track] }
+    const context = {
+      resume: vi.fn(async () => {}),
+      close: vi.fn(async () => {}),
+      createMediaStreamSource: () => {
+        throw new Error('no source')
+      },
+    }
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn(async () => stream) } })
+    vi.stubGlobal('AudioContext', function () {
+      return context
+    })
+    await expect(startLevelMeter(() => {})).rejects.toThrow('no source')
+    expect(context.resume).toHaveBeenCalledTimes(1)
+    expect(context.close).toHaveBeenCalledTimes(1)
+    expect(track.stop).toHaveBeenCalledTimes(1)
+  })
 })

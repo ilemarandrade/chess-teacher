@@ -68,6 +68,12 @@ describe('TourScreen', () => {
     expect(update).toHaveBeenCalledWith({ ...progress, tourSeen: true })
     expect(onDone).toHaveBeenCalledTimes(1)
   })
+  it('moves focus to the step heading when the step changes, not on mount', async () => {
+    setup()
+    expect(screen.getByRole('heading', { name: 'Tu micrófono' })).not.toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByRole('heading', { name: 'Prueba tu micrófono' })).toHaveFocus()
+  })
   it('skip marks the tour as seen', async () => {
     const { update, onDone } = setup()
     await userEvent.click(screen.getByRole('button', { name: 'Omitir' }))

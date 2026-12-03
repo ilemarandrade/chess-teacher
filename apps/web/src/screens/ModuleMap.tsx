@@ -16,6 +16,10 @@ interface Props {
 }
 
 const CARD = 'flex flex-col gap-2 text-left w-full min-h-11'
+// The open card is the <button> itself (a div inside a button is invalid), so it carries the Card look.
+const OPEN_CARD =
+  'cursor-pointer bg-paper border-[3px] border-ink shadow-card p-5 font-sans ' +
+  'focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-tan'
 
 export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
   const done = modules.filter((m) => progress.completed.includes(m.id)).length
@@ -38,7 +42,10 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
                 {finished ? (
                   <Chip tone="solid">{t(lang, 'moduleDone')}</Chip>
                 ) : locked ? (
-                  <Chip tone="locked">🔒</Chip>
+                  <Chip tone="locked">
+                    <span aria-hidden="true">🔒</span>
+                    <span className="sr-only">{t(lang, 'moduleLocked')}</span>
+                  </Chip>
                 ) : (
                   <Chip tone="accent">{t(lang, 'moduleStart')}</Chip>
                 )}
@@ -51,19 +58,13 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
           return (
             <li key={m.id}>
               {locked ? (
-                <Card aria-disabled="true" className={`${CARD} bg-cream/60 border-dashed shadow-none`}>
+                <Card role="group" aria-disabled="true" className={`${CARD} bg-cream/60 border-dashed shadow-none`}>
                   {body}
                 </Card>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => onOpen(m.id)}
-                  className="w-full cursor-pointer bg-transparent p-0 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-tan"
-                >
-                  <Card className={CARD}>
-                    {body}
-                    {finished && <span className="text-sm font-bold text-brown underline">{t(lang, 'moduleReview')}</span>}
-                  </Card>
+                <button type="button" onClick={() => onOpen(m.id)} className={`${CARD} ${OPEN_CARD}`}>
+                  {body}
+                  {finished && <span className="text-sm font-bold text-brown underline">{t(lang, 'moduleReview')}</span>}
                 </button>
               )}
             </li>

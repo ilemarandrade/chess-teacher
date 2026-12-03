@@ -153,8 +153,9 @@ export function useLiveCall(
       })
     } catch {
       // A synchronous throw must not leave the call stuck in "connecting" with live resources.
+      // No await since the last stale() check, so a stale attempt here means a re-entrant hangUp()
+      // already released everything; releasing again would free a newer attempt's resources.
       if (!stale()) fail('connection')
-      else release(res, false)
     }
   }
 

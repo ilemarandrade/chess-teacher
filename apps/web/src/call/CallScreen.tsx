@@ -40,7 +40,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
 
   if (state.phase === 'idle') {
     return (
-      <Card as="section" className="mx-auto flex max-w-md flex-col items-start gap-4">
+      <Card as="section" className="mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
         <Title>{title}</Title>
         <Button onClick={call.start}>{t(lang, 'callStart')}</Button>
       </Card>
@@ -50,7 +50,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
   if (state.phase === 'connecting') {
     const steps: StringKey[] = ['connStep1', 'connStep2', 'connStep3']
     return (
-      <Card as="section" aria-label={t(lang, 'connStepsLabel')} className="mx-auto flex max-w-md flex-col items-start gap-4">
+      <Card as="section" aria-label={t(lang, 'connStepsLabel')} className="mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
         <Title>{title}</Title>
         <ol className="flex w-full flex-col gap-2">
           {steps.map((key, i) => {
@@ -64,6 +64,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
                 className={`flex min-h-11 items-center gap-3 border-[3px] border-ink px-3 py-2 font-bold ${current ? 'bg-tan text-ink' : done ? 'bg-paper text-ink' : 'bg-cream text-ink/60'}`}
               >
                 <span aria-hidden="true">{done ? '✓' : n}</span>
+                {done && <span className="sr-only">{t(lang, 'connDone')}: </span>}
                 {t(lang, key)}
               </li>
             )
@@ -97,7 +98,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
 
   const showBoard = !boardHidden && state.board
   return (
-    <section className="mx-auto flex max-w-4xl flex-col gap-5">
+    <section className="mx-auto flex max-w-4xl flex-col gap-5 px-4 py-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-2">
           <Title>{title}</Title>

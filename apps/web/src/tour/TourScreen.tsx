@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Lang } from '../api/types'
 import { t } from '../i18n'
 import type { StringKey } from '../i18n/strings'
@@ -21,6 +21,13 @@ interface Props {
 export function TourScreen({ lang, progress, update, onDone, startMeter }: Props) {
   const [step, setStep] = useState(1)
   const last = step === STEPS
+  const heading = useRef<HTMLHeadingElement>(null)
+  const firstRender = useRef(true)
+  // Move focus to the new step's heading when the step changes (not on first mount).
+  useEffect(() => {
+    if (firstRender.current) return void (firstRender.current = false)
+    heading.current?.focus()
+  }, [step])
   const finish = () => {
     update({ ...progress, tourSeen: true })
     onDone()
@@ -30,7 +37,7 @@ export function TourScreen({ lang, progress, update, onDone, startMeter }: Props
       <Card as="div">
         <div className="flex flex-col gap-4">
           <p className="text-sm font-bold">{t(lang, 'tourStepCount', { n: step, total: STEPS })}</p>
-          <h1 className="text-2xl font-bold">{t(lang, `tourStep${step}Title` as StringKey)}</h1>
+          <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold focus:outline-none">{t(lang, `tourStep${step}Title` as StringKey)}</h1>
           <p className="text-lg">{t(lang, `tourStep${step}Body` as StringKey)}</p>
           {step === 2 && <MicTest lang={lang} startMeter={startMeter} />}
         </div>

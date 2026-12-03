@@ -85,6 +85,15 @@ describe('ModuleMap', () => {
     expect(screen.getByText('Completa el módulo 4 para desbloquear este módulo.')).toBeInTheDocument()
   })
 
+  it('open cards are a single button with no block element inside; locked cards are named groups with a locked label', () => {
+    const { container } = render(<ModuleMap lang="es" modules={modules} progress={progress([])} onOpen={noop} onExam={noop} />)
+    expect(container.querySelectorAll('button div, button section, button p')).toHaveLength(0)
+    const groups = screen.getAllByRole('group')
+    expect(groups).toHaveLength(4)
+    expect(groups[0]).toHaveAttribute('aria-disabled', 'true')
+    expect(groups[0]).toHaveTextContent('Bloqueado')
+  })
+
   it('finishing a module opens the next one, and finished modules stay open to repeat', async () => {
     const onOpen = vi.fn()
     render(<ModuleMap lang="es" modules={modules} progress={progress(['board', 'movement'])} onOpen={onOpen} onExam={noop} />)

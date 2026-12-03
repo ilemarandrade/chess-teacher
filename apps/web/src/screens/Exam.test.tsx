@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ExamQuestionPublic, GradeResult } from '../api/types'
@@ -31,7 +31,43 @@ describe('Exam screen', () => {
     const { voice } = setup()
     await screen.findByText('Pregunta uno')
     // Passive effects may flush after the DOM commit that findByText observes.
-    await waitFor(() => expect(voice.speak).toHaveBeenCalledWith('Ana, empieza la prueba. Responde con calma.', 'es'))
+    await waitFor(() => {
+      const calls = vi.mocked(voice.speak).mock.calls
+      expect(calls[0]).toEqual(['Ana, empieza la prueba. Responde con calma.', 'es'])
+      expect(calls[1][0]).toMatch(/^Pregunta uno/)
+    })
+  })
+
+  it('does not grade twice when Submit is clicked again while grading is in flight', async () => {
+    let finish: (r: GradeResult) => void = () => {}
+    const grade = vi.fn(() => new Promise<GradeResult>((resolve) => { finish = resolve }))
+    const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), voices: () => [], setVoice: vi.fn(), onVoicesChanged: vi.fn(), isSupported: () => false }
+    render(<Exam lang="es" name="Ana" progress={progress} onProgress={vi.fn()} onDone={vi.fn()} voice={voice} loadExam={async () => questions} grade={grade} />)
+    await userEvent.click(await screen.findByLabelText('a1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await userEvent.click(await screen.findByLabelText('b1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await userEvent.click(await screen.findByLabelText('c1'))
+    const submit = screen.getByRole('button', { name: 'Enviar respuestas' })
+    await userEvent.click(submit)
+    await userEvent.click(submit)
+    expect(submit).toBeDisabled()
+    expect(grade).toHaveBeenCalledTimes(1)
+    await act(async () => finish(result))
+    expect(await screen.findByText(/67 %/)).toBeInTheDocument()
+  })
+
+  it('moves focus to the result heading when the result appears', async () => {
+    const { } = setup()
+    await userEvent.click(await screen.findByLabelText('a1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await userEvent.click(await screen.findByLabelText('b1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await userEvent.click(await screen.findByLabelText('c1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar respuestas' }))
+    const heading = await screen.findByRole('heading', { level: 1, name: '67 %' })
+    expect(heading).toHaveFocus()
+    expect(heading).toHaveAccessibleDescription(/2 de 3 correctas/)
   })
 
   it('does not allow moving on without an answer', async () => {
