@@ -1,12 +1,13 @@
-import { render, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ModuleInfo } from '../api/types'
+import type { CallDeps } from '../call/useLiveCall'
 import type { Progress, ProgressStore } from '../store/progress'
 import { createAppRouter } from './router'
 
-// Heavy turn-based screens are irrelevant here: only the pathname is asserted.
-vi.mock('../lesson/Lesson', () => ({ Lesson: () => <div>lesson</div> }))
+// The exam screen is irrelevant here: only the pathname is asserted.
 vi.mock('../screens/Exam', () => ({ Exam: () => <div>exam</div> }))
 
 const ids = ['board', 'movement', 'capture-check', 'mate-draw', 'opening']
@@ -58,6 +59,24 @@ describe('router', () => {
     const r = open('/prueba', progress(ids))
     await new Promise((res) => setTimeout(res, 20))
     expect(r.state.location.pathname).toBe('/prueba')
+  })
+  it('renders the lesson call with the injected call deps', async () => {
+    const callDeps = {
+      startMicrophone: vi.fn(async () => {
+        throw new Error('denied')
+      }),
+      fetchLiveToken: vi.fn(),
+      createPlayer: vi.fn(),
+      startLiveSession: vi.fn(),
+    } as unknown as CallDeps
+    const router = createAppRouter({ store: memoryStore(progress([])), loadModules: async () => modules, callDeps }, ['/leccion/board'])
+    render(<RouterProvider router={router} />)
+    const button = await screen.findByRole('button', { name: 'Llamar al tutor' })
+    expect(screen.getByRole('heading', { name: 'board' })).toBeInTheDocument()
+    expect(callDeps.startMicrophone).not.toHaveBeenCalled()
+    await userEvent.click(button)
+    await waitFor(() => expect(callDeps.startMicrophone).toHaveBeenCalledTimes(1))
+    expect(callDeps.fetchLiveToken).not.toHaveBeenCalled()
   })
   it('sends unknown paths to /', async () => {
     const r = open('/nope', null)

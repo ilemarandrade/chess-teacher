@@ -1,18 +1,21 @@
-import { createBrowserRouter, createMemoryRouter, Navigate, useNavigate, useParams, type RouteObject } from 'react-router'
+import { createBrowserRouter, createMemoryRouter, Navigate, useNavigate, type RouteObject } from 'react-router'
 import type { Lang, ModuleInfo } from '../api/types'
 import { t } from '../i18n'
-import { Lesson } from '../lesson/Lesson'
+import type { CallDeps } from '../call/useLiveCall'
 import { Exam } from '../screens/Exam'
 import { ModuleMap } from '../screens/ModuleMap'
 import { Welcome } from '../screens/Welcome'
 import type { ProgressStore } from '../store/progress'
 import { AppShell } from './AppShell'
+import { LessonRoute } from './LessonRoute'
 import { useShell } from './shellContext'
 import { RequireExamOpen, RequireProgress, RequireUnlocked } from './guards'
 
 export interface AppDeps {
   store: ProgressStore
   loadModules(lang: Lang): Promise<ModuleInfo[]>
+  /** Fakes for the live call (tests); the real implementations by default. */
+  callDeps?: CallDeps
 }
 
 function WelcomeRoute() {
@@ -46,27 +49,6 @@ function MapRoute() {
   )
 }
 
-function LessonRoute() {
-  const { progress, lang, modules, update, voice, input } = useShell()
-  const { moduleId = '' } = useParams()
-  const navigate = useNavigate()
-  if (!progress) return null
-  return (
-    <Lesson
-      key={moduleId}
-      lang={lang}
-      name={progress.name}
-      moduleId={moduleId}
-      title={modules?.find((m) => m.id === moduleId)?.title ?? ''}
-      progress={progress}
-      onProgress={update}
-      onExit={() => navigate('/modulos')}
-      voice={voice}
-      input={input}
-    />
-  )
-}
-
 function ExamRoute() {
   const { progress, lang, update, voice } = useShell()
   const navigate = useNavigate()
@@ -96,7 +78,7 @@ export function createAppRouter(deps: AppDeps, initialEntries?: string[]) {
             {
               path: '/leccion/:moduleId',
               element: <RequireUnlocked />,
-              children: [{ index: true, element: <LessonRoute /> }],
+              children: [{ index: true, element: <LessonRoute callDeps={deps.callDeps} /> }],
             },
             { path: '/prueba', element: <RequireExamOpen />, children: [{ index: true, element: <ExamRoute /> }] },
           ],

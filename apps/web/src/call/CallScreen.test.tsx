@@ -1,0 +1,104 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { CallScreen } from './CallScreen'
+import { initialCallState, type CallState } from './callState'
+import type { useLiveCall } from './useLiveCall'
+
+vi.mock('../board/Board', () => ({ Board: ({ applied }: { applied: number }) => <div data-testid="board">{applied}</div> }))
+
+type Call = ReturnType<typeof useLiveCall>
+
+const inCall: CallState = {
+  ...initialCallState,
+  phase: 'in_call',
+  step: 3,
+  segment: 1,
+  segmentCount: 3,
+  secondsLeft: 760,
+  board: { fen: '8/8/8/8/8/8/8/8 w - - 0 1', moves: ['Nf3', 'Ne7+', 'Kh1'], applied: 2 },
+  caption: { role: 'tutor', text: 'El caballo salta.' },
+}
+
+function makeCall(state: Partial<CallState> = {}): Call {
+  return { state: { ...inCall, ...state }, start: vi.fn(), hangUp: vi.fn(), setMuted: vi.fn() }
+}
+
+const show = (call: Call, onExit = vi.fn()) => ({ onExit, ...render(<CallScreen lang="es" title="El tablero" call={call} onExit={onExit} />) })
+
+describe('CallScreen', () => {
+  it('idle shows the title and a "Llamar al tutor" button that starts the call', async () => {
+    const call = makeCall({ ...initialCallState })
+    show(call)
+    expect(screen.getByRole('heading', { name: 'El tablero' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Llamar al tutor' }))
+    expect(call.start).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('board')).not.toBeInTheDocument()
+  })
+
+  it('in call shows title, lesson chip, clock, board label and captions', () => {
+    show(makeCall())
+    expect(screen.getByRole('heading', { name: 'El tablero' })).toBeInTheDocument()
+    expect(screen.getByText('Lección 2 de 3')).toBeInTheDocument()
+    expect(screen.getByText(/12:40/)).toBeInTheDocument()
+    expect(screen.getByTestId('board')).toHaveTextContent('2')
+    expect(screen.getByText('Jugada 2 de 3 · Ne7+')).toBeInTheDocument()
+    const live = document.querySelector('[aria-live="polite"]') as HTMLElement
+    expect(live).not.toBeNull()
+    expect(within(live).getByText('El caballo salta.')).toBeInTheDocument()
+  })
+
+  it('labels the starting position', () => {
+    show(makeCall({ board: { ...inCall.board!, applied: 0 } }))
+    expect(screen.getByText('Posición inicial')).toBeInTheDocument()
+  })
+
+  it.each([
+    [0, 'Sin avisos'],
+    [1, 'Quedan 2 avisos'],
+    [2, 'Queda 1 aviso'],
+  ])('with %i strikes says "%s"', (strikes, text) => {
+    show(makeCall({ strikes }))
+    expect(screen.getByText(text)).toBeInTheDocument()
+    expect(screen.getByText('Avisos')).toBeInTheDocument()
+  })
+
+  it('mute reflects aria-pressed and calls setMuted', async () => {
+    const call = makeCall()
+    const { rerender, onExit } = show(call)
+    const mute = screen.getByRole('button', { name: 'Silenciar micrófono' })
+    expect(mute).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(mute)
+    expect(call.setMuted).toHaveBeenCalledWith(true)
+    const muted = makeCall({ muted: true })
+    rerender(<CallScreen lang="es" title="El tablero" call={muted} onExit={onExit} />)
+    const unmute = screen.getByRole('button', { name: 'Activar micrófono' })
+    expect(unmute).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(unmute)
+    expect(muted.setMuted).toHaveBeenCalledWith(false)
+  })
+
+  it('"Ocultar tablero" removes the board and flips its label', async () => {
+    show(makeCall())
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar tablero' }))
+    expect(screen.queryByTestId('board')).not.toBeInTheDocument()
+    expect(screen.queryByText('Jugada 2 de 3 · Ne7+')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar tablero' }))
+    expect(screen.getByTestId('board')).toBeInTheDocument()
+  })
+
+  it('"Colgar" hangs up then exits', async () => {
+    const call = makeCall()
+    const { onExit } = show(call)
+    await userEvent.click(screen.getByRole('button', { name: 'Colgar' }))
+    expect(call.hangUp).toHaveBeenCalledTimes(1)
+    expect(onExit).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(call.hangUp).mock.invocationCallOrder[0]).toBeLessThan(onExit.mock.invocationCallOrder[0])
+  })
+
+  it('has no text mode', () => {
+    show(makeCall())
+    expect(screen.queryByRole('button', { name: /Escribir/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+})
