@@ -70,7 +70,7 @@ describe('offTopicMessage', () => {
   it('warns with the remaining count on strikes 1 and 2, and says goodbye on 3', () => {
     expect(offTopicMessage(1, 'es')).toMatch(/2/)
     expect(offTopicMessage(2, 'es')).toMatch(/1/)
-    expect(offTopicMessage(3, 'es')).toMatch(/despid|adiós/i)
+    expect(offTopicMessage(3, 'es')).toMatch(/desp[ií]dete|adiós/i)
     expect(offTopicMessage(1, 'en')).toMatch(/2/)
     expect(offTopicMessage(3, 'en')).toMatch(/goodbye/i)
     expect(offTopicMessage(3, 'en')).not.toMatch(/left/i)
