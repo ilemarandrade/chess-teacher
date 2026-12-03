@@ -92,9 +92,14 @@ describe('router', () => {
     await userEvent.type(screen.getByLabelText('Tu nombre'), 'Ana')
     await userEvent.click(screen.getByRole('button', { name: 'Comenzar' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/tour'))
+    expect(router.state.historyAction).toBe('REPLACE') // `/` is not kept in history
     await userEvent.click(screen.getByRole('button', { name: 'Omitir' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/modulos'))
     expect((saved as Progress | null)?.tourSeen).toBe(true)
+  })
+  it('an existing account with tourSeen false visiting / ends at /modulos', async () => {
+    const r = open('/', { ...progress([]), tourSeen: false })
+    await waitFor(() => expect(r.state.location.pathname).toBe('/modulos'))
   })
   it('the header Help button opens /tour', async () => {
     const r = open('/modulos', progress([]))

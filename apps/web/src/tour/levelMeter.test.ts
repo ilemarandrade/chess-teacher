@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { rmsLevel } from './levelMeter'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { rmsLevel, startLevelMeter } from './levelMeter'
 
 describe('rmsLevel', () => {
   it('is 0 for silence and for no samples', () => {
@@ -9,5 +9,19 @@ describe('rmsLevel', () => {
   it('is the root mean square', () => {
     expect(rmsLevel(new Float32Array([1, -1, 1, -1]))).toBe(1)
     expect(rmsLevel(new Float32Array([0.5, -0.5]))).toBe(0.5)
+  })
+})
+
+describe('startLevelMeter', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it('stops every track and rejects when the audio context cannot be created', async () => {
+    const track = { stop: vi.fn() }
+    const stream = { getTracks: () => [track, track] }
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn(async () => stream) } })
+    vi.stubGlobal('AudioContext', function () {
+      throw new Error('no audio')
+    })
+    await expect(startLevelMeter(() => {})).rejects.toThrow('no audio')
+    expect(track.stop).toHaveBeenCalledTimes(2)
   })
 })

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { createBrowserRouter, createMemoryRouter, Navigate, useNavigate, type RouteObject } from 'react-router'
 import type { Lang, ModuleInfo } from '../api/types'
 import { t } from '../i18n'
@@ -25,13 +26,16 @@ export interface AppDeps {
 function WelcomeRoute() {
   const { progress, lang, startAccount } = useShell()
   const navigate = useNavigate()
-  if (progress) return <Navigate to={progress.tourSeen ? '/modulos' : '/tour'} replace />
+  // Decided once, at mount: creating the account here must not trigger a second redirect.
+  const [hadProgress] = useState(() => progress !== null)
+  if (hadProgress) return <Navigate to="/modulos" replace />
   return (
     <Welcome
       lang={lang}
       onStart={(name) => {
         const created = startAccount(name)
-        navigate(created.tourSeen ? '/modulos' : '/tour')
+        // replace: Back must not return to `/`
+        navigate(created.tourSeen ? '/modulos' : '/tour', { replace: true })
       }}
     />
   )

@@ -15,11 +15,19 @@ export function rmsLevel(samples: Float32Array): number {
  */
 export async function startLevelMeter(onLevel: (level: number) => void): Promise<{ stop(): void }> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-  const context = new AudioContext()
-  const source = context.createMediaStreamSource(stream)
-  const analyser = context.createAnalyser()
-  analyser.fftSize = 1024
-  source.connect(analyser)
+  let context: AudioContext
+  let source: MediaStreamAudioSourceNode
+  let analyser: AnalyserNode
+  try {
+    context = new AudioContext()
+    source = context.createMediaStreamSource(stream)
+    analyser = context.createAnalyser()
+    analyser.fftSize = 1024
+    source.connect(analyser)
+  } catch (e) {
+    stream.getTracks().forEach((track) => track.stop()) // do not leave the mic indicator on
+    throw e
+  }
   const samples = new Float32Array(analyser.fftSize)
   let frame = 0
   let stopped = false
