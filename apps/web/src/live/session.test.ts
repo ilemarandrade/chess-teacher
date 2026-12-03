@@ -12,6 +12,7 @@ function setup() {
   const transport = {
     connect: vi.fn(async () => {}),
     sendAudio: vi.fn(),
+    sendText: vi.fn(),
     sendToolResponse: vi.fn(),
     close: vi.fn(),
   } satisfies LiveTransport
@@ -72,6 +73,12 @@ describe('live session', () => {
     expect(onBoard).not.toHaveBeenCalled()
   })
 
+  it('opens the call with a greeting turn so the tutor starts speaking', async () => {
+    const { transport } = setup()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(transport.sendText).toHaveBeenCalledWith(expect.stringContaining('ready'))
+  })
+
   it('plays tutor audio', () => {
     const { handlers, player } = setup()
     const pcm = new Int16Array([1, 2, 3])
@@ -120,7 +127,7 @@ describe('live session', () => {
       lang: 'en',
       sessionId: 's2',
       prices,
-      createTransport: () => ({ connect: async () => Promise.reject(new Error('boom')), sendAudio() {}, sendToolResponse() {}, close() {} }),
+      createTransport: () => ({ connect: async () => Promise.reject(new Error('boom')), sendAudio() {}, sendText() {}, sendToolResponse() {}, close() {} }),
       postTrace: async (_id, e) => void posted.push(e),
       player: { play() {}, stopNow() {} },
       onBoard() {},

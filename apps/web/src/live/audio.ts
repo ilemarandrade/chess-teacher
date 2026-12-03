@@ -27,10 +27,12 @@ export async function startMicrophone(onChunk: (pcm: Int16Array) => void): Promi
 /** Plays 24 kHz PCM chunks back to back; `stopNow` drops everything queued (barge-in). */
 export function createPlayer(): { play(pcm: Int16Array): void; stopNow(): void; close(): void } {
   const context = new AudioContext({ sampleRate: OUTPUT_RATE })
+  void context.resume() // browsers may start the context suspended
   let nextStart = 0
   const active = new Set<AudioBufferSourceNode>()
   return {
     play(pcm) {
+      if (context.state === 'suspended') void context.resume()
       const samples = pcm16ToFloat(pcm)
       const buffer = context.createBuffer(1, samples.length, OUTPUT_RATE)
       buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0)

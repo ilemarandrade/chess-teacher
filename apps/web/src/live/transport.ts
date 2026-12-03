@@ -16,6 +16,8 @@ export interface TransportHandlers {
 export interface LiveTransport {
   connect(): Promise<void>
   sendAudio(pcm: Int16Array): void
+  /** A text turn from the student side (used to make the tutor start the lesson). */
+  sendText(text: string): void
   sendToolResponse(id: string, name: string, result: ToolResult): void
   close(): void
 }
@@ -75,6 +77,9 @@ export function createGeminiTransport(
       session?.sendRealtimeInput({
         audio: { data: toBase64(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength)), mimeType: `audio/pcm;rate=${INPUT_RATE}` },
       })
+    },
+    sendText(text) {
+      session?.sendRealtimeInput({ text })
     },
     sendToolResponse(id, name, result) {
       session?.sendToolResponse({ functionResponses: [{ id, name, response: { ...result } }] })

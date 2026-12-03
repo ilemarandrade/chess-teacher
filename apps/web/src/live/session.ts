@@ -119,7 +119,13 @@ export function startLiveSession(deps: LiveSessionDeps): { hangUp(): void; sendA
     if (++ticks % FLUSH_EVERY_TICKS === 0) flush()
   }, 1000)
 
-  transport.connect().catch(() => finish('error'))
+  // The model waits for the student to speak, so open the call with a greeting turn.
+  transport
+    .connect()
+    .then(() => {
+      if (!finished) transport.sendText(deps.lang === 'es' ? 'Hola, ya estoy listo para la lección.' : 'Hi, I am ready for the lesson.')
+    })
+    .catch(() => finish('error'))
 
   return {
     hangUp: () => finish('hangup'),
