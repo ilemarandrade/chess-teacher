@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { act } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LessonEvent, LessonRequest, Phase } from '../api/types'
 import type { Progress } from '../store/progress'
 import type { VoiceInput } from '../voice/input'
@@ -10,28 +11,49 @@ import { Lesson } from './Lesson'
 const baseProgress: Progress = { name: 'Ana', lang: 'es', tourSeen: true, completed: [], segmentByModule: {} }
 const done = (segmentIdx: number, phase: Phase): LessonEvent => ({ type: 'done', segmentIdx, phase })
 
-function setup(opts: { script: LessonEvent[][]; progress?: Progress; listen?: string; micSupported?: boolean }) {
+afterEach(() => vi.useRealTimers())
+
+function setup(opts: {
+  script: LessonEvent[][]
+  progress?: Progress
+  listen?: string
+  micSupported?: boolean
+  voiceSupported?: boolean
+  hangFirst?: boolean
+}) {
   const script = [...opts.script]
   const requests: LessonRequest[] = []
-  const step = vi.fn(async function* (req: LessonRequest) {
+  let hang = opts.hangFirst
+  const step = vi.fn(async function* (req: LessonRequest, signal?: AbortSignal) {
     requests.push(req)
     yield* script.shift() ?? []
+    if (hang) {
+      hang = false
+      await new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Error('aborted'))))
+    }
   })
-  const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), isSupported: () => false }
+  let idleCb: (() => void) | undefined
+  const voice: VoiceOutput = {
+    speak: vi.fn(),
+    stop: vi.fn(),
+    onIdle: vi.fn((cb: () => void) => void (idleCb = cb)),
+    isSupported: () => opts.voiceSupported ?? false,
+  }
   const input: VoiceInput = {
     isSupported: () => opts.micSupported ?? false,
     listen: vi.fn(async () => opts.listen ?? ''),
+    cancel: vi.fn(),
   }
   const onProgress = vi.fn()
   const onExit = vi.fn()
-  render(
+  const view = render(
     <Lesson
       lang="es" name="Ana" moduleId="board" title="El tablero"
       progress={opts.progress ?? baseProgress}
       onProgress={onProgress} onExit={onExit} voice={voice} input={input} step={step}
     />,
   )
-  return { requests, step, input, onProgress, onExit }
+  return { requests, step, input, onProgress, onExit, voice, view, fireIdle: () => idleCb?.() }
 }
 
 describe('Lesson screen', () => {
@@ -108,5 +130,44 @@ describe('Lesson screen', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Empezar de nuevo' }))
     await waitFor(() => expect(requests[0]).toMatchObject({ phase: 'greet', segmentIdx: 0 }))
     expect((onProgress.mock.calls[0][0] as Progress).segmentByModule).not.toHaveProperty('board')
+  })
+
+  it('interrupting the greeting resumes at the greeting (never skips segment 0)', async () => {
+    const { requests } = setup({
+      hangFirst: true,
+      micSupported: true,
+      listen: 'tengo una duda',
+      script: [[{ type: 'text', delta: 'Hola Ana.' }], [done(0, 'narrate')]],
+    })
+    await waitFor(() => expect(requests).toHaveLength(1))
+    await userEvent.click(await screen.findByRole('button', { name: 'Mantén para hablar' }))
+    await waitFor(() => expect(requests.length).toBeGreaterThanOrEqual(2))
+    expect(requests[1]).toMatchObject({ phase: 'interrupt', resume: 'greet', userText: 'tengo una duda' })
+  })
+
+  it('the farewell is spoken before leaving the screen', async () => {
+    const { onExit, fireIdle } = setup({
+      voiceSupported: true,
+      script: [[{ type: 'text', delta: 'Módulo completado.' }, done(0, 'complete')]],
+    })
+    await waitFor(() => expect(screen.getByText('Módulo completado.')).toBeInTheDocument())
+    expect(onExit).not.toHaveBeenCalled()
+    act(() => fireIdle())
+    await waitFor(() => expect(onExit).toHaveBeenCalled())
+  })
+
+  it('a request that never answers ends in Retry after the client timeout', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    setup({ hangFirst: true, script: [[]] })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(31_000)
+    })
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+  })
+
+  it('leaving the screen cancels the microphone', async () => {
+    const { input, view } = setup({ hangFirst: true, script: [[]] })
+    view.unmount()
+    expect(input.cancel).toHaveBeenCalled()
   })
 })

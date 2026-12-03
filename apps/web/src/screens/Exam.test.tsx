@@ -51,4 +51,27 @@ describe('Exam screen', () => {
     expect(await screen.findByText(/67 %/)).toBeInTheDocument()
     expect((onProgress.mock.calls[0][0] as Progress).examResult).toMatchObject({ percent: 67, passed: false })
   })
+
+  it('shows Retry when the questions fail to load, and loads them on retry', async () => {
+    const loadExam = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue(questions)
+    const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), isSupported: () => false }
+    render(<Exam lang="es" name="Ana" progress={progress} onProgress={vi.fn()} onDone={vi.fn()} voice={voice} loadExam={loadExam} grade={vi.fn()} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Pregunta uno')).toBeInTheDocument()
+  })
+
+  it('keeps the answers and shows Retry when grading fails', async () => {
+    const grade = vi.fn().mockRejectedValueOnce(new Error('429')).mockResolvedValue(result)
+    const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), isSupported: () => false }
+    render(<Exam lang="es" name="Ana" progress={progress} onProgress={vi.fn()} onDone={vi.fn()} voice={voice} loadExam={async () => questions} grade={grade} />)
+    await userEvent.click(await screen.findByLabelText('a2'))
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await userEvent.click(await screen.findByLabelText('b1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await userEvent.click(await screen.findByLabelText('c3'))
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar respuestas' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => expect(grade).toHaveBeenLastCalledWith('es', [1, 0, 2]))
+    expect(await screen.findByText(/67 %/)).toBeInTheDocument()
+  })
 })

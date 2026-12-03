@@ -38,6 +38,7 @@ export const STRINGS = {
     examIntro: '{name}, empieza la prueba. Responde con calma.',
     loading: 'Cargando…',
     mute: 'Silenciar voz',
+    errorGeneric: 'Algo salió mal.',
     examQuestionOf: 'Pregunta {n} de {total}',
   },
   en: {
@@ -77,6 +78,7 @@ export const STRINGS = {
     examIntro: '{name}, the exam starts now. Take your time.',
     loading: 'Loading…',
     mute: 'Mute voice',
+    errorGeneric: 'Something went wrong.',
     examQuestionOf: 'Question {n} of {total}',
   },
 } as const

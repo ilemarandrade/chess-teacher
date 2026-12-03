@@ -5,6 +5,7 @@ class FakeUtterance {
   voice: unknown
   lang = ''
   onend: (() => void) | null = null
+  onerror: (() => void) | null = null
   text: string
   constructor(text: string) {
     this.text = text
@@ -59,6 +60,15 @@ describe('web speech output', () => {
     out.stop()
     spoken[0].onend?.()
     expect(idle).not.toHaveBeenCalled()
+  })
+
+  it('a failed utterance (e.g. no voice for the language) also counts as finished, so the lesson never hangs', () => {
+    const out = createWebSpeechOutput()
+    const idle = vi.fn()
+    out.onIdle(idle)
+    out.speak('Uno.', 'es')
+    spoken[0].onerror?.()
+    expect(idle).toHaveBeenCalledTimes(1)
   })
 
   it('isSupported is false without speechSynthesis', () => {

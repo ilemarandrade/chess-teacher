@@ -11,6 +11,7 @@ const Body = z.object({
   segmentIdx: z.number().int().min(0),
   phase: z.enum(['greet', 'narrate', 'await_clear', 'await_close', 'interrupt']),
   userText: z.string().max(500).optional(),
+  resume: z.enum(['greet', 'narrate']).optional(),
 })
 
 // POST /api/lesson/step → runs one step of the lesson graph and streams the

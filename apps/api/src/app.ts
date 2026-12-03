@@ -17,6 +17,7 @@ export interface AppDeps {
 // are given (tests of /health need no LLM).
 export function createApp(deps?: AppDeps): express.Express {
   const app = express()
+  app.set('trust proxy', 1) // behind Railway's proxy: rate-limit by the real client IP, not the proxy's
   app.use(cors()) // open in v1; restrict to the web origin before sharing the demo
   app.use(express.json())
   app.use(rateLimit({ windowMs: 60_000, limit: 60 })) // cost guard: 60 req/min per IP

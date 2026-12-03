@@ -4,6 +4,8 @@ export interface VoiceInput {
   isSupported(): boolean
   /** Listens once. Resolves with the transcript, or '' on silence/timeout/error. Never rejects. */
   listen(lang: Lang, opts: { timeoutMs: number }): Promise<string>
+  /** Stops the recognition in progress, if any (its listen() resolves with what was heard). */
+  cancel(): void
 }
 
 // Minimal typing for the (still prefixed in some browsers) SpeechRecognition API.
@@ -23,18 +25,24 @@ const ctor = () =>
   (globalThis as unknown as { webkitSpeechRecognition?: RecognitionCtor }).webkitSpeechRecognition
 
 export function createWebSpeechInput(): VoiceInput {
+  // Chrome allows one active recognition: a new listen() stops the previous one.
+  let active: Recognition | null = null
   return {
+    cancel: () => active?.stop(),
     isSupported: () => ctor() !== undefined,
     listen(lang, { timeoutMs }) {
       const Ctor = ctor()
       if (!Ctor) return Promise.resolve('')
       return new Promise<string>((resolve) => {
+        active?.stop()
         const rec = new Ctor()
+        active = rec
         rec.lang = lang === 'es' ? 'es-ES' : 'en-US'
         let transcript = ''
         const timer = setTimeout(() => rec.stop(), timeoutMs) // silence → stop → onend resolves ''
         const finish = () => {
           clearTimeout(timer)
+          if (active === rec) active = null
           resolve(transcript.trim())
         }
         rec.onresult = (e) => {

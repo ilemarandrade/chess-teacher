@@ -79,7 +79,8 @@ export function Lesson(props: Props) {
     const p = progressRef.current
     props.onProgress({ ...p, segmentByModule: { ...p.segmentByModule, [moduleId]: segmentIdx } })
   }
-  const complete = () => {
+  // Saves the completion right away; leaving the screen waits (in afterStep) until the farewell is spoken.
+  const markComplete = () => {
     const p = progressRef.current
     const { [moduleId]: _removed, ...rest } = p.segmentByModule
     props.onProgress({
@@ -87,7 +88,6 @@ export function Lesson(props: Props) {
       completed: p.completed.includes(moduleId) ? p.completed : [...p.completed, moduleId],
       segmentByModule: rest,
     })
-    props.onExit()
   }
 
   // Sends one request and processes its stream.
@@ -96,6 +96,8 @@ export function Lesson(props: Props) {
     abort.current?.abort()
     const ctrl = new AbortController()
     abort.current = ctrl
+    // Client-side timeout: a user interruption bumps `gen` (ignored below); a timeout does not, so it ends in Retry.
+    const timer = setTimeout(() => ctrl.abort(), 30_000)
     lastReq.current = req
     stateRef.current = beginRequest(stateRef.current, req.phase)
     if (req.phase === 'narrate') {
@@ -120,10 +122,12 @@ export function Lesson(props: Props) {
         else if (e.type === 'action') speak(stateRef.current.lastNarration) // "repeat": replay, no LLM
       }
     } catch {
+      clearTimeout(timer)
       if (myGen !== gen.current) return
       setMode('error')
       return
     }
+    clearTimeout(timer)
     if (myGen !== gen.current) return
     if (!sawDone) return void setMode('error') // stream cut before the server said where to go next
     speak(buffer)
@@ -134,7 +138,12 @@ export function Lesson(props: Props) {
   const afterStep = async (myGen: number) => {
     const s = stateRef.current
     if (s.error) return void setMode('error')
-    if (s.phase === 'complete') return complete()
+    if (s.phase === 'complete') {
+      markComplete()
+      await waitIdle() // let the farewell finish before the screen closes
+      if (myGen === gen.current) props.onExit()
+      return
+    }
     saveSegment(s.segmentIdx)
     await waitIdle() // let the agent finish talking before listening or moving on
     if (myGen !== gen.current) return
@@ -151,7 +160,11 @@ export function Lesson(props: Props) {
   const answer = (text: string) => {
     const s = stateRef.current
     const waitingPhase = s.phase === 'await_clear' || s.phase === 'await_close'
-    void run({ ...buildRequest(s, ctx, text), phase: waitingPhase ? s.phase : 'interrupt' } as LessonRequest)
+    // An interruption remembers what was cut (greeting or a narration) so the lesson resumes there.
+    const req = waitingPhase
+      ? buildRequest(s, ctx, text)
+      : { ...buildRequest(s, ctx, text), phase: 'interrupt' as const, resume: s.phase === 'greet' ? ('greet' as const) : ('narrate' as const) }
+    void run(req)
     setTyped('')
   }
 
@@ -178,6 +191,7 @@ export function Lesson(props: Props) {
       gen.current++
       abort.current?.abort()
       voice.stop()
+      input.cancel() // do not leave the microphone open after leaving the screen
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

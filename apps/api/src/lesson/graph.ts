@@ -30,8 +30,10 @@ import { answerSystem, answerUser, clarifySystem, clarifyUser, narrateSystem, na
  *                        yes      → ask "tell me your question"           → await_close
  *                        repeat   → repetir                               → await_close
  *                        question → responder (LLM)                       → await_close
- *   interrupt          (user cut the voice with a question)
- *                        responder (LLM), then "was that clear?"          → await_clear
+ *   interrupt          (user cut the voice mid-narration; `resume` says what was cut:
+ *                       'greet' or 'narrate')  interpretar_interrupcion (LLM classifier) →
+ *                        question → responder (LLM), then resume          → narrate (same segment; 0 if greeting)
+ *                        yes/no/repeat → reanudar: just narrate again      → narrate (same segment; 0 if greeting)
  *
  * Output goes to the client as events: text deltas (to be spoken), `board`
  * (demo moves taken from the .md file, never from the LLM), `action` (replay),
@@ -48,6 +50,8 @@ export interface LessonRequest {
   segmentIdx: number
   phase: Phase
   userText?: string
+  /** Only for phase 'interrupt': which request was cut off, so the lesson resumes there instead of skipping ahead. */
+  resume?: 'greet' | 'narrate'
 }
 
 export type LessonEvent =
@@ -132,6 +136,7 @@ function buildLessonGraph(deps: { llm: LessonLlm; module: Module }, emit: (e: Le
   // Afterwards the flow returns to whichever question was pending.
   const responder = async (s: typeof State.State) => {
     await speak(answerSystem(s.req.lang, module), answerUser(s.req.userText ?? ''))
+    if (s.req.phase === 'interrupt') return resumePosition(s) // answered the interruption → go back to the cut narration
     if (s.req.phase === 'await_close') {
       text(` ${copy(s.req.lang).closeQuestion}`)
       return { phase: 'await_close' as Phase }
@@ -140,8 +145,18 @@ function buildLessonGraph(deps: { llm: LessonLlm; module: Module }, emit: (e: Le
     return { phase: 'await_clear' as Phase }
   }
 
+  // After an interruption the cut segment is narrated again (a greeting cut off resumes at segment 0).
+  const resumePosition = (s: typeof State.State) => ({
+    segmentIdx: s.req.resume === 'greet' ? 0 : s.req.segmentIdx,
+    phase: 'narrate' as Phase,
+  })
+  const reanudar = async (s: typeof State.State) => resumePosition(s)
+
   // ── Classifiers: turn the spoken reply into an Intent ──────────────────────
   const interpretarClaridad = async (s: typeof State.State) => ({
+    intent: await llm.classify(s.req.userText ?? '', 'clear', s.req.lang),
+  })
+  const interpretarInterrupcion = async (s: typeof State.State) => ({
     intent: await llm.classify(s.req.userText ?? '', 'clear', s.req.lang),
   })
   const interpretarCierre = async (s: typeof State.State) => ({
@@ -153,6 +168,8 @@ function buildLessonGraph(deps: { llm: LessonLlm; module: Module }, emit: (e: Le
     .addNode('narrar', narrar)
     .addNode('interpretar_claridad', interpretarClaridad)
     .addNode('interpretar_cierre', interpretarCierre)
+    .addNode('interpretar_interrupcion', interpretarInterrupcion)
+    .addNode('reanudar', reanudar)
     .addNode('avanzar', avanzar)
     .addNode('aclarar', aclarar)
     .addNode('repetir', repetir)
@@ -166,7 +183,7 @@ function buildLessonGraph(deps: { llm: LessonLlm; module: Module }, emit: (e: Le
         case 'narrate': return 'narrar'
         case 'await_clear': return 'interpretar_claridad'
         case 'await_close': return 'interpretar_cierre'
-        case 'interrupt': return 'responder'
+        case 'interrupt': return 'interpretar_interrupcion'
         default: return END
       }
     })
@@ -188,6 +205,8 @@ function buildLessonGraph(deps: { llm: LessonLlm; module: Module }, emit: (e: Le
         default: return 'responder'
       }
     })
+    // After an interruption: a real question gets answered, anything else just resumes.
+    .addConditionalEdges('interpretar_interrupcion', (s) => (s.intent === 'question' ? 'responder' : 'reanudar'))
     // Every action node ends the request; the client continues with the next one.
     .addEdge('saludo', END)
     .addEdge('narrar', END)
@@ -197,6 +216,7 @@ function buildLessonGraph(deps: { llm: LessonLlm; module: Module }, emit: (e: Le
     .addEdge('responder', END)
     .addEdge('pedir_pregunta', END)
     .addEdge('completo', END)
+    .addEdge('reanudar', END)
     .compile()
 }
 

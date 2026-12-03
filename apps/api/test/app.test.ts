@@ -21,3 +21,12 @@ describe('createApp', () => {
     expect(last).toBe(429)
   })
 })
+
+describe('behind a proxy (Railway)', () => {
+  it('rate limits each client IP separately using X-Forwarded-For', async () => {
+    const app = createApp()
+    for (let i = 0; i < 60; i++) await request(app).get('/health').set('X-Forwarded-For', '1.1.1.1')
+    expect((await request(app).get('/health').set('X-Forwarded-For', '1.1.1.1')).status).toBe(429)
+    expect((await request(app).get('/health').set('X-Forwarded-For', '2.2.2.2')).status).toBe(200)
+  })
+})

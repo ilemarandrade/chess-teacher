@@ -70,4 +70,10 @@ describe('App', () => {
     render(<App store={memoryStore(progress(['board']))} loadModules={async () => modules} />)
     await waitFor(() => expect(screen.getByText('1 de 5 módulos')).toBeInTheDocument())
   })
+
+  it('locks the language selector while a lesson is open', async () => {
+    render(<App store={memoryStore(progress([]))} loadModules={async () => modules} />)
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Abrir' }))[0])
+    expect(screen.getByRole('combobox')).toBeDisabled()
+  })
 })

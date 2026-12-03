@@ -55,7 +55,7 @@ export default function App({ store = createLocalStorageStore(), loadModules = f
 
   return (
     <main>
-      <Header lang={lang} onLang={changeLang} onHelp={progress ? launchTour : undefined} />
+      <Header lang={lang} onLang={changeLang} langDisabled={screen === 'lesson'} onHelp={progress ? launchTour : undefined} />
       {!progress ? (
         <Welcome
           lang={lang}

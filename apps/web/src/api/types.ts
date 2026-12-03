@@ -9,6 +9,8 @@ export interface LessonRequest {
   segmentIdx: number
   phase: Exclude<Phase, 'complete'>
   userText?: string
+  /** Only with phase 'interrupt': which request was cut off, so the lesson resumes there. */
+  resume?: 'greet' | 'narrate'
 }
 
 export type LessonEvent =

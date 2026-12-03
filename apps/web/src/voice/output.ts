@@ -27,17 +27,21 @@ export function createWebSpeechOutput(): VoiceOutput {
       utterance.lang = voice?.lang ?? (lang === 'es' ? 'es-ES' : 'en-US')
       const mine = generation
       pending++
-      utterance.onend = () => {
+      // A failed utterance (no voice for the language, autoplay blocked…) must also count as
+      // finished, otherwise the lesson would wait for the end of the speech forever.
+      const finished = () => {
         if (mine !== generation) return
         pending--
         if (pending === 0) idleCallbacks.forEach((cb) => cb())
       }
+      utterance.onend = finished
+      utterance.onerror = finished
       speechSynthesis.speak(utterance)
     },
     stop() {
       generation++
       pending = 0
-      speechSynthesis.cancel()
+      if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel() // browsers without TTS must not crash on stop
     },
     onIdle: (cb) => void idleCallbacks.push(cb),
   }

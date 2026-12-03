@@ -41,4 +41,29 @@ describe('web speech input', () => {
     vi.stubGlobal('SpeechRecognition', Silent)
     expect(await createWebSpeechInput().listen('en', { timeoutMs: 1000 })).toBe('')
   })
+
+  it('starting a new listen stops the previous one, and cancel() stops the active one', async () => {
+    const stops: string[] = []
+    let n = 0
+    class Hang {
+      id = 'r' + ++n
+      onresult = null
+      onerror = null
+      onend: (() => void) | null = null
+      start() {}
+      stop() {
+        stops.push(this.id)
+        this.onend?.()
+      }
+    }
+    vi.stubGlobal('SpeechRecognition', Hang)
+    const input = createWebSpeechInput()
+    const first = input.listen('es', { timeoutMs: 1000 })
+    const second = input.listen('es', { timeoutMs: 1000 })
+    expect(stops).toEqual(['r1'])
+    expect(await first).toBe('')
+    input.cancel()
+    expect(stops).toEqual(['r1', 'r2'])
+    expect(await second).toBe('')
+  })
 })
