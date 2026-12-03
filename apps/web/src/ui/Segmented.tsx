@@ -5,7 +5,9 @@ interface Props {
   label: string
 }
 
-const CELL: Record<string, string> = {
+type CellState = 'filled' | 'current' | 'empty'
+
+const CELL: Record<CellState, string> = {
   filled: 'bg-ink',
   current: 'bg-tan',
   empty: 'bg-paper',
@@ -16,7 +18,7 @@ export function Segmented({ total, filled, current, label }: Props) {
   return (
     <div role="img" aria-label={label} className="flex gap-1">
       {Array.from({ length: total }, (_, i) => {
-        const state = i === current ? 'current' : i < filled ? 'filled' : 'empty'
+        const state: CellState = i === current ? 'current' : i < filled ? 'filled' : 'empty'
         return <span key={i} data-state={state} className={`h-3 flex-1 border-2 border-ink ${CELL[state]}`} />
       })}
     </div>
