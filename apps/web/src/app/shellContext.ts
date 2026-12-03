@@ -1,0 +1,18 @@
+import { useOutletContext } from 'react-router'
+import type { Lang, ModuleInfo } from '../api/types'
+import type { Progress } from '../store/progress'
+import type { VoiceInput } from '../voice/input'
+import type { VoiceOutput } from '../voice/output'
+
+export type ShellContext = {
+  progress: Progress | null
+  lang: Lang
+  modules: ModuleInfo[] | null
+  update(next: Progress): void
+  startAccount(name: string): void
+  changeLang(l: Lang): void
+  voice: VoiceOutput
+  input: VoiceInput
+}
+
+export const useShell = () => useOutletContext<ShellContext>()

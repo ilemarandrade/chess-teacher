@@ -1,15 +1,12 @@
-:root { font-family: system-ui, sans-serif; color: #1f2937; background: #f5f5f4; }
-body { margin: 0; }
-main { max-width: 640px; margin: 0 auto; padding: 1rem; }
-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
-header span { display: flex; gap: .5rem; }
-.card { background: #fff; border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 4px #0001; }
-.modules { padding: 0; list-style: none; display: grid; gap: .5rem; }
-.modules li { display: flex; gap: .75rem; align-items: center; justify-content: space-between; }
-.modules li small { flex: 1; color: #6b7280; }
-button { padding: .5rem 1rem; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; }
-button:disabled { opacity: .5; cursor: not-allowed; }
-input { padding: .5rem; border-radius: 8px; border: 1px solid #d1d5db; margin-right: .5rem; }
-progress { width: 100%; }
-.row { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; }
-.narration { min-height: 4rem; }
+@import "tailwindcss";
+
+@theme static {
+  --color-ink: #1A1512;
+  --color-cream: #F0D9B5;
+  --color-paper: #FFFDF7;
+  --color-tan: #B58863;
+  --color-brown: #3B2416;
+  --shadow-card: 6px 6px 0 #1A1512;
+  --shadow-btn: 5px 5px 0 #B58863;
+  --font-sans: 'Space Grotesk', system-ui, sans-serif;
+}

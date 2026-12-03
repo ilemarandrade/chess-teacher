@@ -1,5 +1,6 @@
 import type { Lang, ModuleInfo } from '../api/types'
 import { t } from '../i18n'
+import { isLocked } from '../app/unlock'
 import type { Progress } from '../store/progress'
 
 interface Props {
@@ -20,10 +21,9 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
         <p>{t(lang, 'modulesDone', { done, total: modules.length })}</p>
       </div>
       <ol data-tour="module-map" className="modules">
-        {modules.map((m, i) => {
+        {modules.map((m) => {
           const finished = progress.completed.includes(m.id)
-          // Modules unlock in order: the first is always open, the others once the previous one is completed.
-          const locked = !finished && i > 0 && !progress.completed.includes(modules[i - 1].id)
+          const locked = isLocked(modules, progress.completed, m.id)
           const started = m.id in progress.segmentByModule
           return (
             <li key={m.id}>
