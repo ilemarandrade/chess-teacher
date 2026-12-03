@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Outlet, useLocation } from 'react-router'
+import { useEffect, useMemo, useState } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 import type { Lang, ModuleInfo } from '../api/types'
 import { Header } from '../ui/Header'
 import { detectLang } from '../i18n'
-import { shouldAutoStart, startTour } from '../tour/useTour'
 import type { Progress, ProgressStore } from '../store/progress'
 import { createWebSpeechInput } from '../voice/input'
 import { createWebSpeechOutput } from '../voice/output'
@@ -17,6 +16,7 @@ interface Props {
 // Owns the app-wide state (progress, language, modules, voice) and the header; screens render in the Outlet.
 export function AppShell({ store, loadModules }: Props) {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const [progress, setProgress] = useState<Progress | null>(() => store.load())
   const [lang, setLang] = useState<Lang>(() => progress?.lang ?? detectLang(navigator.language))
   const [modules, setModules] = useState<ModuleInfo[] | null>(null)
@@ -34,19 +34,11 @@ export function AppShell({ store, loadModules }: Props) {
     store.save(next)
     setProgress(next)
   }
-  const startAccount = (name: string) => update({ name, lang, tourSeen: false, completed: [], segmentByModule: {} })
-  const launchTour = () => progress && startTour({ lang, progress, onProgress: update, voice })
-  // Auto-start once, on the map, the first time the user arrives.
-  const toured = useRef(false)
-  const onMap = pathname === '/modulos'
-  useEffect(() => {
-    if (progress && onMap && modules && modules.length > 0 && shouldAutoStart(progress) && !toured.current) {
-      toured.current = true
-      launchTour()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progress?.name, onMap, modules?.length])
-
+  const startAccount = (name: string) => {
+    const created: Progress = { name, lang, tourSeen: false, completed: [], segmentByModule: {} }
+    update(created)
+    return created
+  }
   const changeLang = (l: Lang) => {
     setLang(l)
     if (progress) update({ ...progress, lang: l, voiceName: undefined }) // voices belong to a language
@@ -59,7 +51,7 @@ export function AppShell({ store, loadModules }: Props) {
         lang={lang}
         onLang={changeLang}
         langDisabled={pathname.startsWith('/leccion')}
-        onHelp={progress ? launchTour : undefined}
+        onHelp={progress ? () => navigate('/tour') : undefined}
       />
       <Outlet context={context} />
     </main>

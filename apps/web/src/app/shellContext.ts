@@ -9,7 +9,7 @@ export type ShellContext = {
   lang: Lang
   modules: ModuleInfo[] | null
   update(next: Progress): void
-  startAccount(name: string): void
+  startAccount(name: string): Progress
   changeLang(l: Lang): void
   voice: VoiceOutput
   input: VoiceInput

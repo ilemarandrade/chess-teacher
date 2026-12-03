@@ -79,7 +79,29 @@ describe('router', () => {
     await waitFor(() => expect(callDeps.startMicrophone).toHaveBeenCalledTimes(1))
     expect(callDeps.fetchLiveToken).not.toHaveBeenCalled()
   })
-  it('sends unknown paths to /', async () => {
+  it('sends /tour without progress to /', async () => {
+    const r = open('/tour', null)
+    await waitFor(() => expect(r.state.location.pathname).toBe('/'))
+  })
+  it('Welcome start goes to /tour and finishing the tour goes to /modulos', async () => {
+    let saved: Progress | null = null
+    const store: ProgressStore = { load: () => saved, save: (p) => void (saved = p), clear: () => {} }
+    const startMeter = vi.fn(async () => ({ stop: vi.fn() }))
+    const router = createAppRouter({ store, loadModules: async () => modules, startMeter }, ['/'])
+    render(<RouterProvider router={router} />)
+    await userEvent.type(screen.getByLabelText('Tu nombre'), 'Ana')
+    await userEvent.click(screen.getByRole('button', { name: 'Comenzar' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/tour'))
+    await userEvent.click(screen.getByRole('button', { name: 'Omitir' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/modulos'))
+    expect((saved as Progress | null)?.tourSeen).toBe(true)
+  })
+  it('the header Help button opens /tour', async () => {
+    const r = open('/modulos', progress([]))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ayuda' }))
+    await waitFor(() => expect(r.state.location.pathname).toBe('/tour'))
+  })
+  it('sends unknown paths to / (/tour is a real route now)', async () => {
     const r = open('/nope', null)
     await waitFor(() => expect(r.state.location.pathname).toBe('/'))
   })

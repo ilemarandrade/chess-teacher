@@ -6,6 +6,8 @@ import { Exam } from '../screens/Exam'
 import { ModuleMap } from '../screens/ModuleMap'
 import { Welcome } from '../screens/Welcome'
 import type { ProgressStore } from '../store/progress'
+import type { startLevelMeter } from '../tour/levelMeter'
+import { TourScreen } from '../tour/TourScreen'
 import { AppShell } from './AppShell'
 import { LessonRoute } from './LessonRoute'
 import { useShell } from './shellContext'
@@ -16,21 +18,30 @@ export interface AppDeps {
   loadModules(lang: Lang): Promise<ModuleInfo[]>
   /** Fakes for the live call (tests); the real implementations by default. */
   callDeps?: CallDeps
+  /** Fake microphone level meter for the tour (tests). */
+  startMeter?: typeof startLevelMeter
 }
 
 function WelcomeRoute() {
   const { progress, lang, startAccount } = useShell()
   const navigate = useNavigate()
-  if (progress) return <Navigate to="/modulos" replace />
+  if (progress) return <Navigate to={progress.tourSeen ? '/modulos' : '/tour'} replace />
   return (
     <Welcome
       lang={lang}
       onStart={(name) => {
-        startAccount(name)
-        navigate('/modulos')
+        const created = startAccount(name)
+        navigate(created.tourSeen ? '/modulos' : '/tour')
       }}
     />
   )
+}
+
+function TourRoute({ startMeter }: { startMeter?: typeof startLevelMeter }) {
+  const { progress, lang, update } = useShell()
+  const navigate = useNavigate()
+  if (!progress) return null
+  return <TourScreen lang={lang} progress={progress} update={update} onDone={() => navigate('/modulos')} startMeter={startMeter} />
 }
 
 function MapRoute() {
@@ -74,6 +85,7 @@ export function createAppRouter(deps: AppDeps, initialEntries?: string[]) {
         {
           element: <RequireProgress />,
           children: [
+            { path: '/tour', element: <TourRoute startMeter={deps.startMeter} /> },
             { path: '/modulos', element: <MapRoute /> },
             {
               path: '/leccion/:moduleId',
