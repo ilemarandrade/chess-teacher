@@ -9,7 +9,12 @@ export function modulesRouter(content: ReturnType<typeof createContentLoader>) {
     const lang = z.enum(['es', 'en']).safeParse(req.query.lang)
     if (!lang.success) return void res.status(400).json({ error: 'invalid lang' })
     res.json({
-      modules: content.loadModules(lang.data).map((m) => ({ id: m.id, title: m.title, segments: m.segments.length })),
+      modules: content.loadModules(lang.data).map((m) => ({
+        id: m.id,
+        title: m.title,
+        segments: m.segments.length,
+        objectives: m.objectives,
+      })),
     })
   })
   return router

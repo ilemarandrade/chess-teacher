@@ -11,6 +11,7 @@ const modules: ModuleInfo[] = ['board', 'movement', 'capture-check', 'mate-draw'
   id,
   title: `Módulo ${id}`,
   segments: 3,
+  objectives: [],
 }))
 const progress = (completed: string[]): Progress => ({
   name: 'Ana',

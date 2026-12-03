@@ -26,6 +26,7 @@ export interface ModuleInfo {
   id: string
   title: string
   segments: number
+  objectives: string[]
 }
 export interface ExamQuestionPublic {
   id: string

@@ -17,7 +17,15 @@ describe('GET /api/modules', () => {
     expect(res.body.modules.map((m: { id: string }) => m.id)).toEqual([
       'board', 'movement', 'capture-check', 'mate-draw', 'opening',
     ])
-    expect(res.body.modules[0]).toEqual({ id: 'board', title: 'El tablero y las piezas', segments: 3 })
+    expect(res.body.modules[0]).toMatchObject({ id: 'board', title: 'El tablero y las piezas', segments: 3 })
+  })
+
+  it('includes the module objectives per language', async () => {
+    const es = await request(app).get('/api/modules?lang=es')
+    expect(es.body.modules[0].id).toBe('board')
+    expect(es.body.modules[0].objectives).toEqual(['Conocer el tablero', 'Reconocer las piezas'])
+    const en = await request(app).get('/api/modules?lang=en')
+    expect(en.body.modules[0].objectives).toEqual(['Know the board', 'Recognize the pieces'])
   })
 
   it('400 for an invalid lang', async () => {
