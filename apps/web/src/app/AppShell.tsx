@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import type { Lang, ModuleInfo } from '../api/types'
-import { Header } from '../components/Header'
-import { detectLang, t } from '../i18n'
+import { Header } from '../ui/Header'
+import { detectLang } from '../i18n'
 import { shouldAutoStart, startTour } from '../tour/useTour'
 import type { Progress, ProgressStore } from '../store/progress'
 import { createWebSpeechInput } from '../voice/input'
@@ -51,11 +51,6 @@ export function AppShell({ store, loadModules }: Props) {
     setLang(l)
     if (progress) update({ ...progress, lang: l, voiceName: undefined }) // voices belong to a language
   }
-  const chooseVoice = (name: string | undefined) => progress && update({ ...progress, voiceName: name })
-  const testVoice = () => {
-    voice.stop()
-    voice.speak(t(lang, 'voiceSample'), lang)
-  }
 
   const context: ShellContext = { progress, lang, modules, update, startAccount, changeLang, voice, input }
   return (
@@ -65,10 +60,6 @@ export function AppShell({ store, loadModules }: Props) {
         onLang={changeLang}
         langDisabled={pathname.startsWith('/leccion')}
         onHelp={progress ? launchTour : undefined}
-        voices={progress ? voice.voices(lang) : []}
-        voiceName={progress?.voiceName}
-        onVoice={chooseVoice}
-        onTestVoice={testVoice}
       />
       <Outlet context={context} />
     </main>

@@ -42,6 +42,15 @@ describe('Welcome', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Comenzar' }))
     expect(onStart).toHaveBeenCalledWith('Ana')
   })
+
+  it('renders the title, a labelled name field and a hidden decorative piece row', () => {
+    const { container } = render(<Welcome lang="es" onStart={() => {}} />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Bienvenido al curso de ajedrez' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Tu nombre')).toBe(screen.getByPlaceholderText('Escribe tu nombre'))
+    const motif = container.querySelector('[aria-hidden="true"]')
+    expect(motif).not.toBeNull()
+    expect(motif).toHaveTextContent('♟♞♝♜♛♚')
+  })
 })
 
 describe('ModuleMap', () => {
