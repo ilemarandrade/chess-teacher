@@ -52,6 +52,19 @@ describe('ModuleMap', () => {
     expect(screen.getByText('Completa 1 módulo más para habilitar la prueba')).toBeInTheDocument()
   })
 
+  const enabledOpens = () => screen.getAllByRole('button', { name: 'Abrir' }).map((b) => !(b as HTMLButtonElement).disabled)
+
+  it('only the first module is open at the start; the rest wait for the previous one', () => {
+    render(<ModuleMap lang="es" modules={modules} progress={progress([])} onOpen={noop} onExam={noop} />)
+    expect(enabledOpens()).toEqual([true, false, false, false, false])
+    expect(screen.getAllByText('Completa el módulo anterior')).toHaveLength(4)
+  })
+
+  it('finishing a module opens the next one, and finished modules stay open to repeat', () => {
+    render(<ModuleMap lang="es" modules={modules} progress={progress(['board', 'movement'])} onOpen={noop} onExam={noop} />)
+    expect(enabledOpens()).toEqual([true, true, true, false, false])
+  })
+
   it('unlocks the exam when all 5 are done', () => {
     render(<ModuleMap lang="es" modules={modules} progress={progress(modules.map((m) => m.id))} onOpen={noop} onExam={noop} />)
     expect(screen.getByRole('button', { name: 'Hacer la prueba' })).toBeEnabled()

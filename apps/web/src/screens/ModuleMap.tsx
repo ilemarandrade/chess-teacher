@@ -20,14 +20,16 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
         <p>{t(lang, 'modulesDone', { done, total: modules.length })}</p>
       </div>
       <ol data-tour="module-map" className="modules">
-        {modules.map((m) => {
+        {modules.map((m, i) => {
           const finished = progress.completed.includes(m.id)
+          // Modules unlock in order: the first is always open, the others once the previous one is completed.
+          const locked = !finished && i > 0 && !progress.completed.includes(modules[i - 1].id)
           const started = m.id in progress.segmentByModule
           return (
             <li key={m.id}>
               <span>{m.title}</span>
-              <small>{finished ? t(lang, 'moduleDone') : started ? t(lang, 'moduleInProgress') : ''}</small>
-              <button onClick={() => onOpen(m.id)}>{t(lang, 'moduleOpen')}</button>
+              <small>{finished ? t(lang, 'moduleDone') : locked ? t(lang, 'moduleLocked') : started ? t(lang, 'moduleInProgress') : ''}</small>
+              <button disabled={locked} onClick={() => onOpen(m.id)}>{t(lang, 'moduleOpen')}</button>
             </li>
           )
         })}
