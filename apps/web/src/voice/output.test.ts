@@ -5,7 +5,10 @@ class FakeUtterance {
   voice: unknown
   lang = ''
   onend: (() => void) | null = null
-  constructor(public text: string) {}
+  text: string
+  constructor(text: string) {
+    this.text = text
+  }
 }
 
 let spoken: FakeUtterance[]
