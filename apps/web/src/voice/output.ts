@@ -9,6 +9,12 @@ export interface VoiceOutput {
   /** Called every time the speech queue becomes empty (not after stop()). */
   onIdle(cb: () => void): void
   isSupported(): boolean
+  /** Names of the installed voices for `lang`. */
+  voices(lang: Lang): string[]
+  /** Chooses a voice by name; undefined (or a name that is not available for the language) = automatic. */
+  setVoice(name: string | undefined): void
+  /** Voices load late in some browsers: called whenever the list changes. */
+  onVoicesChanged(cb: () => void): void
 }
 
 export function createWebSpeechOutput(): VoiceOutput {
@@ -16,7 +22,13 @@ export function createWebSpeechOutput(): VoiceOutput {
   let pending = 0
   let generation = 0 // bumped by stop() so late `onend` events of cancelled speech are ignored
 
-  const pickVoice = (lang: Lang) => speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang))
+  let chosen: string | undefined
+
+  const forLang = (lang: Lang) => speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang))
+  const pickVoice = (lang: Lang) => {
+    const list = forLang(lang)
+    return list.find((v) => v.name === chosen) ?? list[0]
+  }
 
   return {
     isSupported: () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',
@@ -44,5 +56,12 @@ export function createWebSpeechOutput(): VoiceOutput {
       if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel() // browsers without TTS must not crash on stop
     },
     onIdle: (cb) => void idleCallbacks.push(cb),
+    voices: (lang) => (typeof speechSynthesis === 'undefined' ? [] : forLang(lang).map((v) => v.name)),
+    setVoice(name) {
+      chosen = name
+    },
+    onVoicesChanged(cb) {
+      if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', cb)
+    },
   }
 }

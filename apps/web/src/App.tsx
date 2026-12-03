@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { fetchModules } from './api/client'
 import type { Lang, ModuleInfo } from './api/types'
 import { Header } from './components/Header'
-import { detectLang } from './i18n'
+import { detectLang, t } from './i18n'
 import { Lesson } from './lesson/Lesson'
 import { Exam } from './screens/Exam'
 import { ModuleMap } from './screens/ModuleMap'
@@ -28,6 +28,9 @@ export default function App({ store = createLocalStorageStore(), loadModules = f
   const [openModule, setOpenModule] = useState<string | null>(null)
   const voice = useMemo(createWebSpeechOutput, [])
   const input = useMemo(createWebSpeechInput, [])
+  const [, refreshVoices] = useState(0) // browsers load their voices late: re-render when the list changes
+  useEffect(() => voice.onVoicesChanged(() => refreshVoices((n) => n + 1)), [voice])
+  useEffect(() => voice.setVoice(progress?.voiceName), [voice, progress?.voiceName])
 
   useEffect(() => {
     loadModules(lang).then(setModules).catch(() => setModules([]))
@@ -50,12 +53,26 @@ export default function App({ store = createLocalStorageStore(), loadModules = f
 
   const changeLang = (l: Lang) => {
     setLang(l)
-    if (progress) update({ ...progress, lang: l })
+    if (progress) update({ ...progress, lang: l, voiceName: undefined }) // voices belong to a language
+  }
+  const chooseVoice = (name: string | undefined) => progress && update({ ...progress, voiceName: name })
+  const testVoice = () => {
+    voice.stop()
+    voice.speak(t(lang, 'voiceSample'), lang)
   }
 
   return (
     <main>
-      <Header lang={lang} onLang={changeLang} langDisabled={screen === 'lesson'} onHelp={progress ? launchTour : undefined} />
+      <Header
+        lang={lang}
+        onLang={changeLang}
+        langDisabled={screen === 'lesson'}
+        onHelp={progress ? launchTour : undefined}
+        voices={progress ? voice.voices(lang) : []}
+        voiceName={progress?.voiceName}
+        onVoice={chooseVoice}
+        onTestVoice={testVoice}
+      />
       {!progress ? (
         <Welcome
           lang={lang}

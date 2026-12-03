@@ -22,6 +22,14 @@ describe('localStorage progress store', () => {
     expect(store.load()).toEqual(valid)
   })
 
+  it('keeps a chosen voice, and old data without one is still valid', () => {
+    const store = createLocalStorageStore()
+    store.save({ ...valid, voiceName: 'Paulina' })
+    expect(store.load()?.voiceName).toBe('Paulina')
+    store.save(valid)
+    expect(store.load()).toEqual(valid)
+  })
+
   it('returns null for corrupt JSON', () => {
     localStorage.setItem('chess-teacher:v1', '{bad')
     expect(createLocalStorageStore().load()).toBeNull()

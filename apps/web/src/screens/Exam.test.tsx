@@ -16,7 +16,7 @@ const result: GradeResult = { correct: 2, total: 3, percent: 67, passed: false, 
 
 function setup() {
   const grade = vi.fn(async (_lang: string, _answers: number[]) => result)
-  const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), isSupported: () => true }
+  const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), voices: () => [], setVoice: vi.fn(), onVoicesChanged: vi.fn(), isSupported: () => true }
   const onProgress = vi.fn()
   const onDone = vi.fn()
   render(
@@ -54,7 +54,7 @@ describe('Exam screen', () => {
 
   it('shows Retry when the questions fail to load, and loads them on retry', async () => {
     const loadExam = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue(questions)
-    const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), isSupported: () => false }
+    const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), voices: () => [], setVoice: vi.fn(), onVoicesChanged: vi.fn(), isSupported: () => false }
     render(<Exam lang="es" name="Ana" progress={progress} onProgress={vi.fn()} onDone={vi.fn()} voice={voice} loadExam={loadExam} grade={vi.fn()} />)
     await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByText('Pregunta uno')).toBeInTheDocument()
@@ -62,7 +62,7 @@ describe('Exam screen', () => {
 
   it('keeps the answers and shows Retry when grading fails', async () => {
     const grade = vi.fn().mockRejectedValueOnce(new Error('429')).mockResolvedValue(result)
-    const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), isSupported: () => false }
+    const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), voices: () => [], setVoice: vi.fn(), onVoicesChanged: vi.fn(), isSupported: () => false }
     render(<Exam lang="es" name="Ana" progress={progress} onProgress={vi.fn()} onDone={vi.fn()} voice={voice} loadExam={async () => questions} grade={grade} />)
     await userEvent.click(await screen.findByLabelText('a2'))
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))

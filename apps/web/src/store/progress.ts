@@ -8,6 +8,8 @@ export interface Progress {
   completed: string[]
   /** segment reached in each module still in progress (removed when completed) */
   segmentByModule: Record<string, number>
+  /** Name of the voice the student picked; absent = automatic. */
+  voiceName?: string
   examResult?: { percent: number; passed: boolean; at: string }
 }
 

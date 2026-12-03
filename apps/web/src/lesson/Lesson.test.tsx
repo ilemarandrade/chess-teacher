@@ -44,6 +44,9 @@ function setup(opts: {
     }),
     stop: vi.fn(),
     onIdle: vi.fn((cb: () => void) => void (idleCb = cb)),
+    voices: () => [],
+    setVoice: vi.fn(),
+    onVoicesChanged: vi.fn(),
     isSupported: () => opts.voiceSupported ?? false,
   }
   const input: VoiceInput = {
