@@ -12,6 +12,7 @@ function setup(over: { maxSeconds?: number; segments?: PublicSegment[] } = {}) {
   let t = 1_000
   const events: TraceEvent[] = []
   const onBoard = vi.fn()
+  const onSegment = vi.fn()
   const onClose = vi.fn()
   const c = createController({
     segments: over.segments ?? segments,
@@ -20,10 +21,11 @@ function setup(over: { maxSeconds?: number; segments?: PublicSegment[] } = {}) {
     now: () => t,
     onEvent: (e) => events.push(e),
     onBoard,
+    onSegment,
     onClose,
   })
   const goToDemo = () => c.handleToolCall('next_segment', {})
-  return { c, events, onBoard, onClose, advance: (ms: number) => void (t += ms), goToDemo }
+  return { c, events, onBoard, onSegment, onClose, advance: (ms: number) => void (t += ms), goToDemo }
 }
 
 describe('move', () => {
@@ -31,7 +33,7 @@ describe('move', () => {
     const { c, onBoard, goToDemo } = setup()
     goToDemo()
     expect(c.handleToolCall('move', { san: 'e4' }).ok).toBe(true)
-    expect(onBoard).toHaveBeenLastCalledWith({ fen: 'fen1', applied: 1 })
+    expect(onBoard).toHaveBeenLastCalledWith({ fen: 'fen1', moves: ['e4', 'Qxf7#'], applied: 1 })
     expect(c.handleToolCall('move', { san: 'Qxf7' }).ok).toBe(true) // expected Qxf7#
     expect(c.state.applied).toBe(2)
   })
@@ -86,7 +88,7 @@ describe('next_segment', () => {
   it('clears the board for a segment without demo and sets it for one with demo', () => {
     const { c, onBoard } = setup()
     c.handleToolCall('next_segment', {})
-    expect(onBoard).toHaveBeenLastCalledWith({ fen: 'fen1', applied: 0 })
+    expect(onBoard).toHaveBeenLastCalledWith({ fen: 'fen1', moves: ['e4', 'Qxf7#'], applied: 0 })
     c.handleToolCall('move', { san: 'e4' })
     c.handleToolCall('move', { san: 'Qxf7#' })
     c.handleToolCall('next_segment', {})
@@ -190,5 +192,29 @@ describe('events', () => {
     expect(events).toEqual([
       { t: 1000, type: 'tool_call', name: 'move', args: { san: 'e4' }, result: expect.objectContaining({ ok: false }) },
     ])
+  })
+})
+
+describe('initial and segment callbacks', () => {
+  it('reports the board and segment 0 once at creation', () => {
+    const { onBoard, onSegment } = setup({ segments: [{ index: 0, board: { fen: 'F0', moves: ['e4'] } }, { index: 1 }] })
+    expect(onBoard).toHaveBeenCalledTimes(1)
+    expect(onBoard).toHaveBeenCalledWith({ fen: 'F0', moves: ['e4'], applied: 0 })
+    expect(onSegment).toHaveBeenCalledTimes(1)
+    expect(onSegment).toHaveBeenCalledWith(0)
+  })
+
+  it('reports undefined at creation when segment 0 has no demo', () => {
+    const { onBoard } = setup()
+    expect(onBoard).toHaveBeenCalledWith(undefined)
+  })
+
+  it('reports a correct move and the segment change', () => {
+    const { c, onBoard, onSegment } = setup({ segments: [{ index: 0, board: { fen: 'F0', moves: ['e4'] } }, { index: 1 }] })
+    c.handleToolCall('move', { san: 'e4' })
+    expect(onBoard).toHaveBeenLastCalledWith({ fen: 'F0', moves: ['e4'], applied: 1 })
+    c.handleToolCall('next_segment', {})
+    expect(onSegment).toHaveBeenLastCalledWith(1)
+    expect(onBoard).toHaveBeenLastCalledWith(undefined)
   })
 })

@@ -52,7 +52,7 @@ Estilos: **Tailwind CSS** (decisi贸n del usuario). Los tokens del canvas (colore
 | Nombre, idioma es/en | `Progress`, `detectLang`, `t()` (i18n existente) |
 | Tarjeta de m贸dulo: t铆tulo, objetivos, "N lecciones" | `/api/modules` (`title`, `objectives`, `segments`) |
 | Completado / Repasar / Bloqueado, barra de progreso, desbloqueo en orden | `Progress.completed` (reglas de `ModuleMap` actual) |
-| Tablero y r贸tulo "Jugada N de M 路 SAN" | `onBoard({fen, applied, total, san})` |
+| Tablero y r贸tulo "Jugada N de M 路 SAN" | `onBoard({fen, moves, applied})` (el r髏ulo se deriva con `moveLabel`) |
 | Chip "Lecci贸n N de M" | `onSegment(index)` y `segments.length` |
 | "Quedan mm:ss" | `maxSessionSeconds` del token |
 | Subt铆tulos | `onCaption(role, text)` |
@@ -79,7 +79,7 @@ M铆as (revisar):
 - Tipograf铆a Space Grotesk por `<link>` de Google Fonts, como el canvas, expuesta como `font-sans` en `@theme`.
 - Tailwind v4 con `@tailwindcss/vite` (sin `tailwind.config.js`). Hay que comprobar al instalar que la versi贸n soporta la de Vite del proyecto; si no, se fija la versi贸n compatible.
 - Textos nuevos de estados en es/en dentro del i18n existente.
-- Cambios m铆nimos de backend/l贸gica: `objectives` en `/api/modules`; `onBoard` con `total` y `san`; callback `onSegment`; `experiment.tsx` (`live.html`) se ajusta al nuevo payload.
+- Cambios m铆nimos de backend/l贸gica: `objectives` en `/api/modules`; `onBoard` con `moves` (el r髏ulo se deriva con `moveLabel`); callback `onSegment`; `experiment.tsx` (`live.html`) se ajusta al nuevo payload.
 
 ## Orden de los pasos (cada uno = un commit verde)
 

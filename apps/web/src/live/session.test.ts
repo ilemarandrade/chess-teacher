@@ -19,6 +19,7 @@ function setup() {
   const posted: TraceEvent[][] = []
   const player = { play: vi.fn(), stopNow: vi.fn() }
   const onBoard = vi.fn()
+  const onSegment = vi.fn()
   const onClosed = vi.fn()
   const onCaption = vi.fn()
   const session = startLiveSession({
@@ -31,11 +32,12 @@ function setup() {
     postTrace: async (_id, events) => void posted.push(events),
     player,
     onBoard,
+    onSegment,
     onCaption,
     onClosed,
   })
   const all = () => posted.flat()
-  return { session, transport, handlers: () => handlers, posted, all, player, onBoard, onClosed, onCaption, advance: (ms: number) => void (t += ms) }
+  return { session, transport, handlers: () => handlers, posted, all, player, onBoard, onSegment, onClosed, onCaption, advance: (ms: number) => void (t += ms) }
 }
 
 beforeEach(() => vi.useFakeTimers())
@@ -43,11 +45,12 @@ afterEach(() => vi.useRealTimers())
 
 describe('live session', () => {
   it('connects, and a move tool call reaches the controller and its result goes back to the model', () => {
-    const { handlers, transport, onBoard } = setup()
+    const { handlers, transport, onBoard, onSegment } = setup()
     expect(transport.connect).toHaveBeenCalled()
     handlers().onToolCall('c1', 'next_segment', {})
     handlers().onToolCall('c2', 'move', { san: 'e4' })
-    expect(onBoard).toHaveBeenLastCalledWith({ fen: 'fen1', applied: 1 })
+    expect(onSegment).toHaveBeenLastCalledWith(1)
+    expect(onBoard).toHaveBeenLastCalledWith({ fen: 'fen1', moves: ['e4'], applied: 1 })
     expect(transport.sendToolResponse).toHaveBeenLastCalledWith('c2', 'move', expect.objectContaining({ ok: true }))
   })
 
@@ -131,6 +134,7 @@ describe('live session', () => {
       postTrace: async (_id, e) => void posted.push(e),
       player: { play() {}, stopNow() {} },
       onBoard() {},
+      onSegment() {},
       onCaption() {},
       onClosed,
     })

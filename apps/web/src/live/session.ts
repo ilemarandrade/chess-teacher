@@ -2,7 +2,7 @@ import type { Lang } from '../api/types'
 import { createController } from './controller'
 import { createCostMeter, type Prices } from './cost'
 import type { LiveTransport, TransportHandlers } from './transport'
-import type { PublicSegment, TraceEvent } from './types'
+import type { BoardState, PublicSegment, TraceEvent } from './types'
 
 type Reason = Extract<TraceEvent, { type: 'closed' }>['reason']
 
@@ -15,7 +15,8 @@ export interface LiveSessionDeps {
   createTransport(handlers: TransportHandlers): LiveTransport
   postTrace(sessionId: string, events: TraceEvent[]): Promise<void>
   player: { play(pcm: Int16Array): void; stopNow(): void }
-  onBoard(b: { fen: string; applied: number } | undefined): void
+  onBoard(b: BoardState | undefined): void
+  onSegment(index: number): void
   onCaption(role: 'student' | 'tutor', text: string): void
   onClosed(reason: Reason): void
   /** Optional tap on every event (the experiment page shows strikes and keeps the metrics). */
@@ -59,6 +60,7 @@ export function startLiveSession(deps: LiveSessionDeps): { hangUp(): void; sendA
     now,
     onEvent: emit,
     onBoard: deps.onBoard,
+    onSegment: deps.onSegment,
     onClose: (reason) => finish(reason),
   })
 

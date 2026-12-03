@@ -1,6 +1,6 @@
 import type { Lang } from '../api/types'
 import { offTopicMessage } from './copy'
-import type { CloseReason, PublicSegment, ToolResult, TraceEvent } from './types'
+import type { BoardState, CloseReason, PublicSegment, ToolResult, TraceEvent } from './types'
 
 export interface ControllerOptions {
   segments: PublicSegment[]
@@ -9,7 +9,8 @@ export interface ControllerOptions {
   maxStrikes?: number
   now?: () => number
   onEvent(e: TraceEvent): void
-  onBoard(b: { fen: string; applied: number } | undefined): void
+  onBoard(b: BoardState | undefined): void
+  onSegment(index: number): void
   onClose(reason: CloseReason): void
 }
 
@@ -42,6 +43,12 @@ export function createController(opts: ControllerOptions): Controller {
   const demoDone = () => !demo() || state.applied >= demo()!.moves.length
   const isLast = () => state.segment >= opts.segments.length - 1
 
+  const report = () => {
+    const b = demo()
+    opts.onBoard(b ? { fen: b.fen, moves: b.moves, applied: state.applied } : undefined)
+    opts.onSegment(state.segment)
+  }
+
   const close = (reason: CloseReason) => {
     if (state.closed) return
     state.closed = true
@@ -58,7 +65,7 @@ export function createController(opts: ControllerOptions): Controller {
         const expected = board.moves[state.applied]
         if (bare(args.san) === bare(expected)) {
           state.applied++
-          opts.onBoard({ fen: board.fen, applied: state.applied })
+          opts.onBoard({ fen: board.fen, moves: board.moves, applied: state.applied })
           return ok('Move played.')
         }
         if (state.applied > 0 && bare(args.san) === bare(board.moves[state.applied - 1])) {
@@ -71,8 +78,7 @@ export function createController(opts: ControllerOptions): Controller {
         if (!demoDone()) return fail(`The demo is not finished. The next move is ${demo()!.moves[state.applied]}.`)
         state.segment++
         state.applied = 0
-        const next = demo()
-        opts.onBoard(next ? { fen: next.fen, applied: 0 } : undefined)
+        report()
         return ok('Moved to the next segment.')
       }
       case 'finish_module': {
@@ -92,6 +98,8 @@ export function createController(opts: ControllerOptions): Controller {
         return fail(`Unknown tool ${name}.`)
     }
   }
+
+  report()
 
   return {
     handleToolCall(name, args) {

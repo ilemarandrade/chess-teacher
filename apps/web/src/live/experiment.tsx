@@ -8,7 +8,7 @@ import { GEMINI_LIVE_PRICES } from './cost'
 import { startLiveSession } from './session'
 import { postTrace } from './trace-client'
 import { createGeminiTransport } from './transport'
-import type { PublicSegment, TraceEvent } from './types'
+import type { BoardState, TraceEvent } from './types'
 
 // Throwaway page to test the live call and its rules. Deliberately unstyled.
 function Experiment() {
@@ -17,7 +17,7 @@ function Experiment() {
   const [moduleId, setModuleId] = useState('')
   const [name, setName] = useState('Ana')
   const [status, setStatus] = useState('idle')
-  const [board, setBoard] = useState<{ fen: string; moves: string[]; applied: number }>()
+  const [board, setBoard] = useState<BoardState>()
   const [captions, setCaptions] = useState<string[]>([])
   const [strikes, setStrikes] = useState(0)
   const [secondsLeft, setSecondsLeft] = useState(0)
@@ -43,7 +43,6 @@ function Experiment() {
       let mic: { stop(): void } | undefined
       const deadline = Date.now() + token.maxSessionSeconds * 1000
       const clock = setInterval(() => setSecondsLeft(Math.max(0, Math.round((deadline - Date.now()) / 1000))), 500)
-      const movesFor = (fen: string, segments: PublicSegment[]) => segments.find((s) => s.board?.fen === fen)?.board?.moves ?? []
       const session = startLiveSession({
         token,
         lang,
@@ -52,7 +51,8 @@ function Experiment() {
         createTransport: (handlers) => createGeminiTransport(token.token, token.model, token.apiVersion, handlers),
         postTrace,
         player,
-        onBoard: (b) => setBoard(b ? { fen: b.fen, moves: movesFor(b.fen, token.segments), applied: b.applied } : undefined),
+        onBoard: setBoard,
+        onSegment: () => {},
         onCaption: (role, text) => setCaptions((c) => [...c.slice(-30), `${role}: ${text}`]),
         onEvent: (e) => {
           setEvents((all) => [...all, e])

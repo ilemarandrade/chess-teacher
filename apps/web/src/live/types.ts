@@ -4,6 +4,12 @@ export interface PublicSegment {
   board?: { fen: string; moves: string[] }
 }
 
+export interface BoardState {
+  fen: string
+  moves: string[]
+  applied: number
+}
+
 export type TraceEvent = { t: number } & (
   | { type: 'transcript'; role: 'student' | 'tutor'; text: string }
   | { type: 'tool_call'; name: string; args: Record<string, unknown>; result: { ok: boolean; message: string } }
