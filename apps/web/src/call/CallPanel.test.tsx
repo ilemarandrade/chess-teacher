@@ -33,10 +33,10 @@ describe('CallPanel', () => {
     expect(h.onRetry).toHaveBeenCalledTimes(1)
   })
 
-  it('cut: retry + back and says the progress was kept', async () => {
+  it('cut: retry + back and only claims completed modules are kept', async () => {
     const h = show({ failure: 'cut' })
     expect(screen.getByRole('heading', { name: 'Se cortó la llamada' })).toBeInTheDocument()
-    expect(screen.getByText(/progreso se guardó/)).toBeInTheDocument()
+    expect(screen.getByText('Los módulos que ya completaste siguen guardados.')).toBeInTheDocument()
     expect(buttons()).toEqual(['Reintentar', 'Volver al mapa'])
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(h.onRetry).toHaveBeenCalledTimes(1)
