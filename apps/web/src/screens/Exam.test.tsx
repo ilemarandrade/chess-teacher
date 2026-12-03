@@ -30,7 +30,8 @@ describe('Exam screen', () => {
   it('speaks a greeting first, then asks the questions in order', async () => {
     const { voice } = setup()
     await screen.findByText('Pregunta uno')
-    expect(voice.speak).toHaveBeenCalledWith('Ana, empieza la prueba. Responde con calma.', 'es')
+    // Passive effects may flush after the DOM commit that findByText observes.
+    await waitFor(() => expect(voice.speak).toHaveBeenCalledWith('Ana, empieza la prueba. Responde con calma.', 'es'))
   })
 
   it('does not allow moving on without an answer', async () => {
@@ -73,5 +74,69 @@ describe('Exam screen', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
     await waitFor(() => expect(grade).toHaveBeenLastCalledWith('es', [1, 0, 2]))
     expect(await screen.findByText(/67 %/)).toBeInTheDocument()
+  })
+
+  it('shows progress by question index and lettered radio options', async () => {
+    setup()
+    await screen.findByText('Pregunta uno')
+    const cells = screen.getByRole('img', { name: /1/ }).querySelectorAll('[data-state]')
+    expect(cells).toHaveLength(3)
+    expect(cells[0]).toHaveAttribute('data-state', 'current')
+    const radios = screen.getAllByRole('radio')
+    expect(radios).toHaveLength(3)
+    expect(screen.getByRole('group', { name: 'Pregunta uno' })).toBeInTheDocument()
+    expect(screen.getByLabelText('a2').closest('label')).toHaveAttribute('data-letter', 'B')
+  })
+
+  it('shows the big percent, correct-of-total, verdict and one grid cell per result', async () => {
+    const graded: GradeResult = {
+      correct: 2, total: 3, percent: 67, passed: false,
+      results: [{ id: 'q1', correct: true }, { id: 'q2', correct: false }, { id: 'q3', correct: true }],
+    }
+    const grade = vi.fn(async () => graded)
+    const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), voices: () => [], setVoice: vi.fn(), onVoicesChanged: vi.fn(), isSupported: () => false }
+    const onDone = vi.fn()
+    render(<Exam lang="es" name="Ana" progress={progress} onProgress={vi.fn()} onDone={onDone} voice={voice} loadExam={async () => questions} grade={grade} />)
+    await userEvent.click(await screen.findByLabelText('a1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await userEvent.click(await screen.findByLabelText('b1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await userEvent.click(await screen.findByLabelText('c1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar respuestas' }))
+    expect(await screen.findByText('67 %')).toBeInTheDocument()
+    expect(screen.getByText('2 de 3 correctas')).toBeInTheDocument()
+    expect(screen.getByText(/Aún no aprobaste/)).toBeInTheDocument()
+    expect(screen.getByText('Tus respuestas')).toBeInTheDocument()
+    expect(screen.getByText('Oscuro: correcta · Punteado: incorrecta')).toBeInTheDocument()
+    const cells = screen.getAllByTestId('answer-cell')
+    expect(cells.map((c) => c.getAttribute('data-correct'))).toEqual(['true', 'false', 'true'])
+    await userEvent.click(screen.getByRole('button', { name: 'Volver al mapa' }))
+    expect(onDone).toHaveBeenCalled()
+  })
+
+  it('shows the grade error copy and resubmits the same answers', async () => {
+    const grade = vi.fn().mockRejectedValueOnce(new Error('429')).mockResolvedValue(result)
+    const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), voices: () => [], setVoice: vi.fn(), onVoicesChanged: vi.fn(), isSupported: () => false }
+    render(<Exam lang="es" name="Ana" progress={progress} onProgress={vi.fn()} onDone={vi.fn()} voice={voice} loadExam={async () => questions} grade={grade} />)
+    await userEvent.click(await screen.findByLabelText('a2'))
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await userEvent.click(await screen.findByLabelText('b1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await userEvent.click(await screen.findByLabelText('c3'))
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar respuestas' }))
+    expect(await screen.findByText('No pudimos calificar tu prueba')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => expect(grade).toHaveBeenCalledTimes(2))
+    expect(grade).toHaveBeenLastCalledWith('es', [1, 0, 2])
+  })
+
+  it('shows the load error copy and reloads on retry', async () => {
+    const loadExam = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue(questions)
+    const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), voices: () => [], setVoice: vi.fn(), onVoicesChanged: vi.fn(), isSupported: () => false }
+    render(<Exam lang="es" name="Ana" progress={progress} onProgress={vi.fn()} onDone={vi.fn()} voice={voice} loadExam={loadExam} grade={vi.fn()} />)
+    expect(await screen.findByText('No pudimos cargar la prueba')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Pregunta uno')).toBeInTheDocument()
+    expect(loadExam).toHaveBeenCalledTimes(2)
   })
 })

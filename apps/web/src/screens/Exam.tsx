@@ -3,6 +3,9 @@ import { fetchExam, gradeExam } from '../api/client'
 import type { ExamQuestionPublic, GradeResult, Lang } from '../api/types'
 import { t } from '../i18n'
 import type { Progress } from '../store/progress'
+import { Button } from '../ui/Button'
+import { Card } from '../ui/Card'
+import { Segmented } from '../ui/Segmented'
 import type { VoiceOutput } from '../voice/output'
 
 interface Props {
@@ -56,26 +59,50 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
 
   if (!questions) {
     return (
-      <section className="card">
+      <Card as="section" className="mx-auto max-w-2xl">
         {failed === 'load' ? (
-          <>
-            <p>{t(lang, 'errorGeneric')}</p>
-            <button onClick={load}>{t(lang, 'retry')}</button>
-          </>
+          <div role="alert" className="flex flex-col items-start gap-3">
+            <p className="font-bold">{t(lang, 'examLoadError')}</p>
+            <Button onClick={load}>{t(lang, 'retry')}</Button>
+          </div>
         ) : (
-          t(lang, 'loading')
+          <p role="status">{t(lang, 'loading')}</p>
         )}
-      </section>
+      </Card>
     )
   }
 
   if (result) {
     return (
-      <section className="card">
-        <p>{t(lang, 'examResult', { percent: result.percent, correct: result.correct, total: result.total })}</p>
-        <p>{t(lang, result.passed ? 'examPassed' : 'examFailed')}</p>
-        <button onClick={onDone}>{t(lang, 'back')}</button>
-      </section>
+      <Card as="section" className="mx-auto flex max-w-2xl flex-col gap-5">
+        <div role="status" className="flex flex-col gap-1">
+          <p className="text-6xl font-black text-ink">{result.percent} %</p>
+          <p className="text-lg font-bold">{t(lang, 'examCorrectOf', { correct: result.correct, total: result.total })}</p>
+          <p>{t(lang, result.passed ? 'examPassed' : 'examFailed')}</p>
+        </div>
+        <section aria-labelledby="exam-answers" className="flex flex-col gap-2">
+          <h2 id="exam-answers" className="text-base font-bold">{t(lang, 'examAnswers')}</h2>
+          <ul className="flex flex-wrap gap-2">
+            {result.results.map((r, i) => (
+              <li
+                key={r.id}
+                data-testid="answer-cell"
+                data-correct={r.correct ? 'true' : 'false'}
+                aria-label={`${i + 1}: ${r.correct ? '✓' : '✗'}`}
+                className={`flex size-10 items-center justify-center border-[3px] border-ink text-sm font-bold ${
+                  r.correct ? 'bg-ink text-paper' : 'border-dotted bg-paper text-ink'
+                }`}
+              >
+                {i + 1}
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm">{t(lang, 'examLegend')}</p>
+        </section>
+        <div>
+          <Button onClick={onDone}>{t(lang, 'back')}</Button>
+        </div>
+      </Card>
     )
   }
 
@@ -95,15 +122,26 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
   }
 
   return (
-    <section className="card">
-      <small>{t(lang, 'examQuestionOf', { n: index + 1, total: questions.length })}</small>
-      <h2>{q.prompt}</h2>
-      <fieldset>
+    <Card as="section" className="mx-auto flex max-w-2xl flex-col gap-5">
+      <Segmented
+        total={questions.length}
+        filled={index}
+        current={index}
+        label={t(lang, 'examQuestionOf', { n: index + 1, total: questions.length })}
+      />
+      <p className="text-sm font-bold">{t(lang, 'examQuestionOf', { n: index + 1, total: questions.length })}</p>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 text-xl font-bold">{q.prompt}</legend>
         {q.options.map((option, i) => (
-          <label key={option} style={{ display: 'block' }}>
+          <label
+            key={option}
+            data-letter={String.fromCharCode(65 + i)}
+            className="flex min-h-11 cursor-pointer items-center gap-3 border-[3px] border-ink bg-paper px-3 py-2 before:flex before:size-8 before:shrink-0 before:items-center before:justify-center before:border-2 before:border-ink before:bg-cream before:font-bold before:text-ink before:content-[attr(data-letter)] has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tan"
+          >
             <input
               type="radio"
               name={q.id}
+              className="sr-only"
               checked={chosen === i}
               onChange={() => setAnswers((a) => Object.assign([...a], { [index]: i }))}
             />
@@ -111,23 +149,28 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
           </label>
         ))}
       </fieldset>
-      <div className="row">
-        <label>
-          <input type="checkbox" checked={muted} onChange={(e) => { setMuted(e.target.checked); voice.stop() }} />
-          {t(lang, 'mute')}
-        </label>
-        {failed === 'grade' && (
-          <>
-            <span>{t(lang, 'errorGeneric')}</span>
-            <button onClick={submit}>{t(lang, 'retry')}</button>
-          </>
-        )}
+      <label className="flex min-h-11 items-center gap-2">
+        <input
+          type="checkbox"
+          className="size-5 accent-brown focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-tan"
+          checked={muted}
+          onChange={(e) => { setMuted(e.target.checked); voice.stop() }}
+        />
+        {t(lang, 'mute')}
+      </label>
+      {failed === 'grade' && (
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="font-bold">{t(lang, 'examGradeError')}</p>
+          <Button variant="secondary" onClick={submit}>{t(lang, 'retry')}</Button>
+        </div>
+      )}
+      <div>
         {last ? (
-          <button disabled={chosen === undefined} onClick={submit}>{t(lang, 'submit')}</button>
+          <Button disabled={chosen === undefined} onClick={submit}>{t(lang, 'submit')}</Button>
         ) : (
-          <button disabled={chosen === undefined} onClick={() => setIndex(index + 1)}>{t(lang, 'next')}</button>
+          <Button disabled={chosen === undefined} onClick={() => setIndex(index + 1)}>{t(lang, 'next')}</Button>
         )}
       </div>
-    </section>
+    </Card>
   )
 }
