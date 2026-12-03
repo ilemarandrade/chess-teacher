@@ -45,6 +45,11 @@ describe('router', () => {
     await new Promise((res) => setTimeout(res, 20))
     expect(r.state.location.pathname).toBe('/leccion/mate-draw')
   })
+  it('shows the loading text on the map while modules load', async () => {
+    const r = open('/modulos', progress([]), () => new Promise<ModuleInfo[]>(() => {}))
+    await waitFor(() => expect(document.body).toHaveTextContent('Cargando…'))
+    expect(r.state.location.pathname).toBe('/modulos')
+  })
   it('closes /prueba until every module is completed', async () => {
     const r = open('/prueba', progress(ids.slice(0, 4)))
     await waitFor(() => expect(r.state.location.pathname).toBe('/modulos'))

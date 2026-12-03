@@ -16,7 +16,7 @@ describe('i18n', () => {
   })
 
   it('interpolates {vars}', () => {
-    expect(t('es', 'modulesDone', { done: 2, total: 5 })).toBe('2 de 5 módulos')
-    expect(t('en', 'modulesDone', { done: 2, total: 5 })).toBe('2 of 5 modules')
+    expect(t('es', 'modulesProgressLabel', { done: 2, total: 5 })).toBe('2 de 5 módulos completados')
+    expect(t('en', 'modulesProgressLabel', { done: 2, total: 5 })).toBe('2 of 5 modules completed')
   })
 })

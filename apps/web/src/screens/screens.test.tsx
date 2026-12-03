@@ -55,24 +55,56 @@ describe('Welcome', () => {
 
 describe('ModuleMap', () => {
   const noop = () => {}
+  const withObjectives: ModuleInfo[] = modules.map((m, i) =>
+    i === 0 ? { ...m, objectives: ['Tablero', 'Casillas'] } : m,
+  )
+
+  it('shows title, objectives joined with a dot and the lesson count', () => {
+    render(<ModuleMap lang="es" modules={withObjectives} progress={progress([])} onOpen={noop} onExam={noop} />)
+    expect(screen.getByText('Módulo board')).toBeInTheDocument()
+    expect(screen.getByText('Tablero · Casillas')).toBeInTheDocument()
+    expect(screen.getAllByText('3 lecciones')).toHaveLength(5)
+  })
+
   it('keeps the exam locked with 4 of 5 done and says 1 module is missing', () => {
     render(<ModuleMap lang="es" modules={modules} progress={progress(modules.slice(0, 4).map((m) => m.id))} onOpen={noop} onExam={noop} />)
-    expect(screen.getByText('4 de 5 módulos')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '4 de 5 módulos completados' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Hacer la prueba' })).toBeDisabled()
     expect(screen.getByText('Completa 1 módulo más para habilitar la prueba')).toBeInTheDocument()
   })
 
-  const enabledOpens = () => screen.getAllByRole('button', { name: 'Abrir' }).map((b) => !(b as HTMLButtonElement).disabled)
+  const cardButtons = () => screen.getAllByRole('button', { name: /Empezar|Repasar/ })
 
   it('only the first module is open at the start; the rest wait for the previous one', () => {
-    render(<ModuleMap lang="es" modules={modules} progress={progress([])} onOpen={noop} onExam={noop} />)
-    expect(enabledOpens()).toEqual([true, false, false, false, false])
-    expect(screen.getAllByText('Completa el módulo anterior')).toHaveLength(4)
+    const { container } = render(<ModuleMap lang="es" modules={modules} progress={progress([])} onOpen={noop} onExam={noop} />)
+    expect(cardButtons()).toHaveLength(1)
+    expect(cardButtons()[0]).toHaveTextContent('Empezar')
+    expect(screen.queryByText('En curso')).toBeNull()
+    expect(container.querySelectorAll('[aria-disabled="true"]')).toHaveLength(4)
+    expect(screen.getByText('Completa el módulo 1 para desbloquear este módulo.')).toBeInTheDocument()
+    expect(screen.getByText('Completa el módulo 4 para desbloquear este módulo.')).toBeInTheDocument()
   })
 
-  it('finishing a module opens the next one, and finished modules stay open to repeat', () => {
-    render(<ModuleMap lang="es" modules={modules} progress={progress(['board', 'movement'])} onOpen={noop} onExam={noop} />)
-    expect(enabledOpens()).toEqual([true, true, true, false, false])
+  it('finishing a module opens the next one, and finished modules stay open to repeat', async () => {
+    const onOpen = vi.fn()
+    render(<ModuleMap lang="es" modules={modules} progress={progress(['board', 'movement'])} onOpen={onOpen} onExam={noop} />)
+    expect(cardButtons().map((b) => /Repasar/.test(b.textContent ?? ''))).toEqual([true, true, false])
+    expect(cardButtons()[2]).toHaveTextContent('Empezar')
+    await userEvent.click(cardButtons()[1])
+    expect(onOpen).toHaveBeenCalledWith('movement')
+  })
+
+  it('shows the saved exam result', () => {
+    render(
+      <ModuleMap
+        lang="es"
+        modules={modules}
+        progress={{ ...progress(modules.map((m) => m.id)), examResult: { percent: 80, passed: true, at: 'x' } }}
+        onOpen={noop}
+        onExam={noop}
+      />,
+    )
+    expect(screen.getByText('80 % — ¡Aprobaste!')).toBeInTheDocument()
   })
 
   it('unlocks the exam when all 5 are done', () => {
@@ -91,12 +123,12 @@ describe('App', () => {
 
   it('shows the map when valid progress exists', async () => {
     render(<App store={memoryStore(progress(['board']))} loadModules={async () => modules} />)
-    await waitFor(() => expect(screen.getByText('1 de 5 módulos')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('img', { name: '1 de 5 módulos completados' })).toBeInTheDocument())
   })
 
   it('locks the language selector while a lesson is open', async () => {
     render(<App store={memoryStore(progress([]))} loadModules={async () => modules} />)
-    await userEvent.click((await screen.findAllByRole('button', { name: 'Abrir' }))[0])
+    await userEvent.click((await screen.findAllByRole('button', { name: /Empezar/ }))[0])
     expect(screen.getByRole('combobox')).toBeDisabled()
   })
 })

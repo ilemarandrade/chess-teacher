@@ -1,5 +1,6 @@
 import { createBrowserRouter, createMemoryRouter, Navigate, useNavigate, useParams, type RouteObject } from 'react-router'
 import type { Lang, ModuleInfo } from '../api/types'
+import { t } from '../i18n'
 import { Lesson } from '../lesson/Lesson'
 import { Exam } from '../screens/Exam'
 import { ModuleMap } from '../screens/ModuleMap'
@@ -33,10 +34,11 @@ function MapRoute() {
   const { progress, lang, modules } = useShell()
   const navigate = useNavigate()
   if (!progress) return null
+  if (!modules) return <p>{t(lang, 'loading')}</p>
   return (
     <ModuleMap
       lang={lang}
-      modules={modules ?? []}
+      modules={modules}
       progress={progress}
       onOpen={(id) => navigate(`/leccion/${id}`)}
       onExam={() => navigate('/prueba')}
