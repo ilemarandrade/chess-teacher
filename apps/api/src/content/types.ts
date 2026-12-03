@@ -1,9 +1,15 @@
 export type Lang = 'es' | 'en'
 
+/** One move of a board demo, with the sentence the tutor says while it is played. */
+export interface BoardStep {
+  san: string
+  say?: string
+}
+
 export interface Segment {
   text: string
   /** Optional demo for the 2D board. Comes ONLY from the .md file, never from the LLM. */
-  board?: { fen: string; moves: string[] }
+  board?: { fen: string; moves: BoardStep[] }
 }
 
 export interface Module {

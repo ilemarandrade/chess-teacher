@@ -14,7 +14,12 @@ Este es el mate del pastor, un truco de principiantes que se juega en solo cuatr
 
 ```board
 fen: rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2
-moves: Bc4 Nc6 Qh5 Nf6 Qxf7#
+moves:
+- Bc4 | El alfil sale a c4 y apunta al peón de f7.
+- Nc6 | Las negras sacan un caballo, sin ver el peligro.
+- Qh5 | La dama sube a h5 y también ataca f7.
+- Nf6 | Las negras atacan la dama, pero no defienden f7.
+- Qxf7# | La dama captura en f7: es jaque mate, el rey no tiene salida.
 ```
 
 ## tablas

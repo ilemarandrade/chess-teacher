@@ -11,7 +11,8 @@ Para capturar, una pieza se mueve a la casilla de una pieza rival y la retira de
 
 ```board
 fen: rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2
-moves: exd5
+moves:
+- exd5 | El peón de e4 captura en diagonal el peón de d5 y lo retira del tablero.
 ```
 
 ## jaque
@@ -19,7 +20,8 @@ Cuando una pieza amenaza al rey rival, se dice jaque. El rey no se captura: el j
 
 ```board
 fen: rnbqkbnr/ppppp1pp/5p2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2
-moves: Qh5+
+moves:
+- Qh5+ | La dama blanca va a h5 y da jaque: amenaza directamente al rey negro.
 ```
 
 ## salidas

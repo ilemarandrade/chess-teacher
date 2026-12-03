@@ -7,11 +7,12 @@ objectives:
 ---
 
 ## peon
-El peón avanza una casilla hacia delante, o dos en su primera jugada. Nunca retrocede, y tampoco puede avanzar si hay una pieza justo delante. Es la pieza más humilde, pero la más numerosa. Mira cómo avanza el peón del rey hasta e4.
+El peón avanza una casilla hacia delante, o dos en su primera jugada. Nunca retrocede, y tampoco puede avanzar si hay una pieza justo delante. Es la pieza más humilde, pero la más numerosa.
 
 ```board
 fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-moves: e4
+moves:
+- e4 | El peón del rey avanza dos casillas, como permite su primera jugada, y ocupa el centro.
 ```
 
 ## caballo
@@ -19,7 +20,8 @@ El caballo se mueve en forma de L: dos casillas en línea recta y una al lado. E
 
 ```board
 fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-moves: Nf3
+moves:
+- Nf3 | El caballo sale de g1, salta sobre los peones y aterriza en f3.
 ```
 
 ## alfil

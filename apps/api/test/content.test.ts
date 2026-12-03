@@ -30,8 +30,14 @@ describe.each(['es', 'en'] as Lang[])('real course content (%s)', (lang) => {
       for (const s of m.segments) {
         if (!s.board) continue
         const chess = new Chess(s.board.fen)
-        for (const san of s.board.moves) expect(() => chess.move(san), `${m.id}: ${san}`).not.toThrow()
+        for (const { san } of s.board.moves) expect(() => chess.move(san), `${m.id}: ${san}`).not.toThrow()
       }
+  })
+
+  it('every board move has text to say', () => {
+    for (const m of modules)
+      for (const s of m.segments)
+        for (const mv of s.board?.moves ?? []) expect(mv.say?.trim(), `${m.id}: ${mv.san}`).toBeTruthy()
   })
 
   it('has a 10-question exam, 2 per module, well formed', () => {

@@ -1,26 +1,43 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
-import type { ExamQuestion, Lang, Module, Segment } from './types'
+import type { BoardStep, ExamQuestion, Lang, Module, Segment } from './types'
 
 // Module file format (content/<lang>/modules/NN-name.md):
 //   front-matter: id, title, objectives[]
 //   body: segments, each starting with a `## internal-name` line (never spoken),
 //         followed by the text, optionally followed by a ```board block:
 //           fen: <FEN>
-//           moves: e4 e5 Nf3
+//           moves: e4 e5 Nf3           (one line, moves are played silently)
+//         or one line per move with what the tutor says while it is played:
+//           moves:
+//           - e4 | The king's pawn takes the center.
 const BOARD_BLOCK = /```board\s*\n([\s\S]*?)```/
+
+/** Reads the lines of a board block: `fen:` and `moves:` (inline list, or `- san | text` lines below). */
+function parseBoard(block: string): { fen: string; moves: BoardStep[] } {
+  let fen = ''
+  const moves: BoardStep[] = []
+  for (const line of block.split('\n')) {
+    const item = line.match(/^\s*-\s*(\S+)\s*(?:\|\s*(.*))?$/)
+    if (item) {
+      moves.push(item[2]?.trim() ? { san: item[1], say: item[2].trim() } : { san: item[1] })
+      continue
+    }
+    const i = line.indexOf(':')
+    if (i <= 0) continue
+    const key = line.slice(0, i).trim()
+    const value = line.slice(i + 1).trim()
+    if (key === 'fen') fen = value
+    else if (key === 'moves') moves.push(...value.split(/\s+/).filter(Boolean).map((san) => ({ san })))
+  }
+  return { fen, moves }
+}
 
 function parseSegment(raw: string): Segment {
   const match = raw.match(BOARD_BLOCK)
   const text = raw.replace(BOARD_BLOCK, '').trim()
-  if (!match) return { text }
-  const fields: Record<string, string> = {}
-  for (const line of match[1].split('\n')) {
-    const i = line.indexOf(':')
-    if (i > 0) fields[line.slice(0, i).trim()] = line.slice(i + 1).trim()
-  }
-  return { text, board: { fen: fields.fen, moves: (fields.moves ?? '').split(/\s+/).filter(Boolean) } }
+  return match ? { text, board: parseBoard(match[1]) } : { text }
 }
 
 function parseModule(file: string): Module {

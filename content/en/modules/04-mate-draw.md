@@ -14,7 +14,12 @@ This is the scholar's mate, a beginner's trick played in just four moves. A simp
 
 ```board
 fen: rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2
-moves: Bc4 Nc6 Qh5 Nf6 Qxf7#
+moves:
+- Bc4 | The bishop goes to c4 and aims at the f7 pawn.
+- Nc6 | Black develops a knight, not seeing the danger.
+- Qh5 | The queen rises to h5 and also attacks f7.
+- Nf6 | Black attacks the queen, but does not defend f7.
+- Qxf7# | The queen captures on f7: it is checkmate, the king has no escape.
 ```
 
 ## draws
