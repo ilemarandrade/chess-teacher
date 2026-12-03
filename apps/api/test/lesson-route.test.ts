@@ -26,6 +26,11 @@ describe('POST /api/lesson/step', () => {
     expect(events.at(-1)).toEqual({ type: 'done', segmentIdx: 0, phase: 'narrate' })
   })
 
+  it('accepts the previous explanation, but caps its length', async () => {
+    expect((await post({ ...valid, previous: 'x'.repeat(1500) })).status).toBe(200)
+    expect((await post({ ...valid, previous: 'x'.repeat(1501) })).status).toBe(400)
+  })
+
   it('400 for unknown module', async () => {
     expect((await post({ ...valid, moduleId: 'nope' })).status).toBe(400)
   })

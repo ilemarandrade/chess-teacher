@@ -1,7 +1,8 @@
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph'
-import type { Lang, Module } from '../content/types'
+import type { BoardStep, Lang, Module } from '../content/types'
 import type { Intent, LessonLlm } from '../llm'
 import { copy } from './copy'
+import { quickIntent } from './quick-intent'
 import { answerSystem, answerUser, clarifySystem, clarifyUser, narrateSystem, narrateUser } from './prompts'
 
 /*
@@ -22,7 +23,7 @@ import { answerSystem, answerUser, clarifySystem, clarifyUser, narrateSystem, na
  *   await_clear        interpretar_claridad (LLM classifier) →
  *                        yes      → avanzar: more segments? → narrate (idx+1)
  *                                            last one?       → await_close (asks "any questions?")
- *                        no       → aclarar (LLM): explain it another way → await_clear
+ *                        no/rephrase → aclarar (LLM): explain it another way → await_clear
  *                        repeat   → repetir: tell client to replay audio  → await_clear
  *                        question → responder (LLM)                       → await_clear
  *   await_close        interpretar_cierre (LLM classifier) →
@@ -52,11 +53,13 @@ export interface LessonRequest {
   userText?: string
   /** Only for phase 'interrupt': which request was cut off, so the lesson resumes there instead of skipping ahead. */
   resume?: 'greet' | 'narrate'
+  /** What the tutor just said, so a re-explanation uses different words. */
+  previous?: string
 }
 
 export type LessonEvent =
   | { type: 'text'; delta: string }
-  | { type: 'board'; fen: string; moves: string[] }
+  | { type: 'board'; fen: string; moves: BoardStep[] }
   | { type: 'action'; action: 'replay' }
   | { type: 'error'; message: string }
   | { type: 'done'; segmentIdx: number; phase: Phase }
@@ -92,7 +95,7 @@ function buildLessonGraph(deps: { llm: LessonLlm; module: Module }, emit: (e: Le
   const avanzar = async (s: typeof State.State) => {
     if (s.segmentIdx + 1 < module.segments.length)
       return { segmentIdx: s.segmentIdx + 1, phase: 'narrate' as Phase }
-    text(copy(s.req.lang).closeQuestion)
+    text(copy(s.req.lang).closeQuestion())
     return { phase: 'await_close' as Phase }
   }
 
@@ -116,19 +119,20 @@ function buildLessonGraph(deps: { llm: LessonLlm; module: Module }, emit: (e: Le
 
   // ── Steps where the LLM speaks ─────────────────────────────────────────────
 
-  // narrar: show the board demo (from the .md), speak the segment, ask if it was clear.
+  // narrar: speak the segment, show the board demo (from the .md), ask how it is going.
   const narrar = async (s: typeof State.State) => {
     const segment = module.segments[s.segmentIdx]
-    if (segment.board) emit({ type: 'board', fen: segment.board.fen, moves: segment.board.moves })
     await speak(narrateSystem(s.req.lang), narrateUser(segment))
-    text(` ${copy(s.req.lang).checkQuestion}`)
+    // The demo comes AFTER the explanation: the client plays it move by move, then the check-in question follows.
+    if (segment.board) emit({ type: 'board', fen: segment.board.fen, moves: segment.board.moves })
+    text(` ${copy(s.req.lang).checkQuestion()}`)
     return { phase: 'await_clear' as Phase }
   }
 
   // aclarar: the student did not understand; explain the same segment differently.
   const aclarar = async (s: typeof State.State) => {
-    await speak(clarifySystem(s.req.lang), clarifyUser(module.segments[s.segmentIdx]))
-    text(` ${copy(s.req.lang).checkQuestion}`)
+    await speak(clarifySystem(s.req.lang), clarifyUser(module.segments[s.segmentIdx], s.req.previous))
+    text(` ${copy(s.req.lang).checkQuestion()}`)
     return { phase: 'await_clear' as Phase }
   }
 
@@ -138,10 +142,10 @@ function buildLessonGraph(deps: { llm: LessonLlm; module: Module }, emit: (e: Le
     await speak(answerSystem(s.req.lang, module), answerUser(s.req.userText ?? ''))
     if (s.req.phase === 'interrupt') return resumePosition(s) // answered the interruption → go back to the cut narration
     if (s.req.phase === 'await_close') {
-      text(` ${copy(s.req.lang).closeQuestion}`)
+      text(` ${copy(s.req.lang).closeQuestion()}`)
       return { phase: 'await_close' as Phase }
     }
-    text(` ${copy(s.req.lang).checkQuestion}`)
+    text(` ${copy(s.req.lang).checkQuestion()}`)
     return { phase: 'await_clear' as Phase }
   }
 
@@ -154,13 +158,13 @@ function buildLessonGraph(deps: { llm: LessonLlm; module: Module }, emit: (e: Le
 
   // ── Classifiers: turn the spoken reply into an Intent ──────────────────────
   const interpretarClaridad = async (s: typeof State.State) => ({
-    intent: await llm.classify(s.req.userText ?? '', 'clear', s.req.lang),
+    intent: quickIntent(s.req.userText ?? '', 'clear') ?? (await llm.classify(s.req.userText ?? '', 'clear', s.req.lang)),
   })
   const interpretarInterrupcion = async (s: typeof State.State) => ({
-    intent: await llm.classify(s.req.userText ?? '', 'clear', s.req.lang),
+    intent: quickIntent(s.req.userText ?? '', 'clear') ?? (await llm.classify(s.req.userText ?? '', 'clear', s.req.lang)),
   })
   const interpretarCierre = async (s: typeof State.State) => ({
-    intent: await llm.classify(s.req.userText ?? '', 'close', s.req.lang),
+    intent: quickIntent(s.req.userText ?? '', 'close') ?? (await llm.classify(s.req.userText ?? '', 'close', s.req.lang)),
   })
 
   return new StateGraph(State)
@@ -191,7 +195,8 @@ function buildLessonGraph(deps: { llm: LessonLlm; module: Module }, emit: (e: Le
     .addConditionalEdges('interpretar_claridad', (s) => {
       switch (s.intent) {
         case 'yes': return 'avanzar'
-        case 'no': return 'aclarar'
+        case 'no':
+        case 'rephrase': return 'aclarar'
         case 'repeat': return 'repetir'
         default: return 'responder'
       }

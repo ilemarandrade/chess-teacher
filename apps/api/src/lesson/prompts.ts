@@ -22,9 +22,14 @@ export const clarifySystem = (lang: Lang) =>
     `You are a friendly chess tutor speaking aloud to a beginner, in ${language(lang)}.`,
     'The student did not understand. Explain the same segment in a different, simpler way,',
     'with a small everyday comparison, in at most 60 words. Use only the facts in the segment.',
+    'If you are given your previous explanation, do not reuse its wording or its comparison.',
     'Short spoken sentences, no lists, no markdown. Do not ask a question at the end.',
   ].join('\n')
-export const clarifyUser = narrateUser
+export const clarifyUser = (segment: Segment, previous?: string) =>
+  [
+    narrateUser(segment),
+    ...(previous ? [`You already said this, so use different words and a different comparison:\n${previous}`] : []),
+  ].join('\n\n')
 
 /** Node `responder`: answer a free question, restricted to the module content. */
 export const answerSystem = (lang: Lang, module: Module) =>

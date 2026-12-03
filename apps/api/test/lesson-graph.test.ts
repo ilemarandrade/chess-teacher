@@ -9,7 +9,7 @@ const module_: Module = {
   objectives: [],
   segments: [
     { text: 'El peón avanza una casilla.' },
-    { text: 'El caballo salta en forma de L.', board: { fen: 'startfen', moves: ['Nf3'] } },
+    { text: 'El caballo salta en forma de L.', board: { fen: 'startfen', moves: [{ san: 'Nf3', say: 'El caballo sale a f3.' }] } },
     { text: 'La torre va en línea recta.' },
   ],
 }
@@ -48,10 +48,14 @@ describe('lesson graph', () => {
     expect(done(ev)).toEqual({ type: 'done', segmentIdx: 0, phase: 'narrate' })
   })
 
-  it('narrate: emits the board from the .md first, then narration, then asks if it was clear', async () => {
+  it('narrate: speaks the segment, then the board demo, then asks how it is going', async () => {
     const { llm, calls } = fakeLlm()
     const ev = await run({ phase: 'narrate', segmentIdx: 1 }, llm)
-    expect(ev[0]).toEqual({ type: 'board', fen: 'startfen', moves: ['Nf3'] })
+    const boardAt = ev.findIndex((e) => e.type === 'board')
+    expect(ev[boardAt]).toEqual({ type: 'board', fen: 'startfen', moves: [{ san: 'Nf3', say: 'El caballo sale a f3.' }] })
+    const textAt = ev.map((e) => e.type)
+    expect(textAt.indexOf('text')).toBeLessThan(boardAt)
+    expect(textAt.lastIndexOf('text')).toBeGreaterThan(boardAt) // the check-in question comes after the demo
     expect(text(ev)).toContain('Hola mundo.')
     expect(calls[0].user).toContain('El caballo salta en forma de L.')
     expect(done(ev)).toEqual({ type: 'done', segmentIdx: 1, phase: 'await_clear' })
@@ -70,7 +74,7 @@ describe('lesson graph', () => {
   it('await_clear + yes on the last segment: asks for questions (close)', async () => {
     const ev = await run({ phase: 'await_clear', segmentIdx: 2, userText: 'sí' }, fakeLlm('yes').llm)
     expect(done(ev)).toEqual({ type: 'done', segmentIdx: 2, phase: 'await_close' })
-    expect(text(ev)).toContain('preguntas')
+    expect(text(ev)).toContain('?') // asks a closing question
   })
 
   it('await_clear + no: re-explains the same segment', async () => {
@@ -135,5 +139,36 @@ describe('lesson graph', () => {
     const ev = await run({ phase: 'narrate', segmentIdx: 1 }, fakeLlm('yes', { fail: true }).llm)
     expect(ev.some((e) => e.type === 'error')).toBe(true)
     expect(done(ev)).toEqual({ type: 'done', segmentIdx: 1, phase: 'narrate' })
+  })
+
+  it('"otras palabras" re-explains without calling the classifier', async () => {
+    const { llm, calls } = fakeLlm('yes')
+    llm.classify = async () => {
+      throw new Error('classifier must not run')
+    }
+    const ev = await run({ phase: 'await_clear', segmentIdx: 1, userText: 'explícamelo con otras palabras' }, llm)
+    expect(calls).toHaveLength(1)
+    expect(done(ev)).toEqual({ type: 'done', segmentIdx: 1, phase: 'await_clear' })
+  })
+
+  it('the LLM-classified rephrase intent also re-explains', async () => {
+    const { llm, calls } = fakeLlm('rephrase')
+    await run({ phase: 'await_clear', segmentIdx: 1, userText: 'hmm, algo más claro' }, llm)
+    expect(calls).toHaveLength(1)
+  })
+
+  it('a plain "sí" does not call the classifier', async () => {
+    const { llm } = fakeLlm('no')
+    llm.classify = async () => {
+      throw new Error('classifier must not run')
+    }
+    const ev = await run({ phase: 'await_clear', segmentIdx: 0, userText: 'sí' }, llm)
+    expect(done(ev)).toEqual({ type: 'done', segmentIdx: 1, phase: 'narrate' })
+  })
+
+  it('the previous explanation is handed to the model so it is not repeated', async () => {
+    const { llm, calls } = fakeLlm('no')
+    await run({ phase: 'await_clear', segmentIdx: 1, userText: 'no entendí', previous: 'texto viejo de la explicación' }, llm)
+    expect(calls[0].user).toContain('texto viejo de la explicación')
   })
 })
