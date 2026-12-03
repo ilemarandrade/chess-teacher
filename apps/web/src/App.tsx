@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { fetchModules } from './api/client'
 import type { Lang, ModuleInfo } from './api/types'
 import { Header } from './components/Header'
@@ -7,6 +7,7 @@ import { Lesson } from './lesson/Lesson'
 import { Exam } from './screens/Exam'
 import { ModuleMap } from './screens/ModuleMap'
 import { Welcome } from './screens/Welcome'
+import { shouldAutoStart, startTour } from './tour/useTour'
 import { createLocalStorageStore, type Progress, type ProgressStore } from './store/progress'
 import { createWebSpeechInput } from './voice/input'
 import { createWebSpeechOutput } from './voice/output'
@@ -36,6 +37,17 @@ export default function App({ store = createLocalStorageStore(), loadModules = f
     store.save(next)
     setProgress(next)
   }
+  const launchTour = () => progress && startTour({ lang, progress, onProgress: update, voice })
+  // Auto-start once, on the map, the first time the user arrives.
+  const toured = useRef(false)
+  useEffect(() => {
+    if (progress && screen === 'map' && modules.length > 0 && shouldAutoStart(progress) && !toured.current) {
+      toured.current = true
+      launchTour()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress?.name, screen, modules.length])
+
   const changeLang = (l: Lang) => {
     setLang(l)
     if (progress) update({ ...progress, lang: l })
@@ -43,7 +55,7 @@ export default function App({ store = createLocalStorageStore(), loadModules = f
 
   return (
     <main>
-      <Header lang={lang} onLang={changeLang} />
+      <Header lang={lang} onLang={changeLang} onHelp={progress ? launchTour : undefined} />
       {!progress ? (
         <Welcome
           lang={lang}
