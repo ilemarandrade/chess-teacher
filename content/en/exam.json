@@ -1,0 +1,112 @@
+[
+  {
+    "id": "q1",
+    "moduleId": "board",
+    "prompt": "How many squares does the board have?",
+    "options": [
+      "32",
+      "64",
+      "100"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q2",
+    "moduleId": "board",
+    "prompt": "How many pieces does each player start with?",
+    "options": [
+      "16",
+      "8",
+      "20"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q3",
+    "moduleId": "movement",
+    "prompt": "How does the knight move?",
+    "options": [
+      "Diagonally",
+      "In an L shape",
+      "In straight lines"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q4",
+    "moduleId": "movement",
+    "prompt": "How many squares can a pawn advance on its first move, at most?",
+    "options": [
+      "One",
+      "Two",
+      "Three"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q5",
+    "moduleId": "capture-check",
+    "prompt": "How does the pawn capture?",
+    "options": [
+      "Forward",
+      "Diagonally",
+      "Backward"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q6",
+    "moduleId": "capture-check",
+    "prompt": "Which is NOT a way out of check?",
+    "options": [
+      "Move the king",
+      "Block the attack",
+      "Ignore the check"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q7",
+    "moduleId": "mate-draw",
+    "prompt": "What is checkmate?",
+    "options": [
+      "King in check with no escape",
+      "Capturing the queen",
+      "Losing a pawn"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q8",
+    "moduleId": "mate-draw",
+    "prompt": "What is stalemate?",
+    "options": [
+      "King in check with no escape",
+      "No legal moves and not in check",
+      "Losing all pieces"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q9",
+    "moduleId": "opening",
+    "prompt": "What should you control at the start?",
+    "options": [
+      "The edges",
+      "The center",
+      "The corner"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q10",
+    "moduleId": "opening",
+    "prompt": "What is castling for?",
+    "options": [
+      "Protect the king and activate the rook",
+      "Capture the queen",
+      "Win a pawn"
+    ],
+    "answer": 0
+  }
+]
