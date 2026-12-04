@@ -69,6 +69,15 @@ describe('Header', () => {
     expect(screen.getByRole('button', { name: 'Ayuda' })).toBeInTheDocument()
   })
 
+  it('enlarges the header icons to 20px below md and keeps 18px on desktop', () => {
+    render(<Header lang="es" onLang={() => {}} onHelp={() => {}} />)
+    for (const b of screen.getAllByRole('button')) {
+      const svg = b.querySelector('svg')
+      expect(svg).toHaveAttribute('width', '18')
+      expect(svg?.getAttribute('class')).toContain('max-md:size-5')
+    }
+  })
+
   it('keeps accessible names on the icon-only mobile buttons', () => {
     render(<Header lang="es" onLang={() => {}} onHelp={() => {}} />)
     for (const b of screen.getAllByRole('button')) expect(b).toHaveAccessibleName()

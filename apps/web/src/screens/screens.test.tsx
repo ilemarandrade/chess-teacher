@@ -61,72 +61,137 @@ describe('ModuleMap', () => {
   const withObjectives: ModuleInfo[] = modules.map((m, i) =>
     i === 0 ? { ...m, objectives: ['Tablero', 'Casillas'] } : m,
   )
+  const renderMap = (completed: string[], mods = modules, extra: Partial<Progress> = {}, onOpen = noop, onExam = noop) =>
+    render(<ModuleMap lang="es" modules={mods} progress={{ ...progress(completed), ...extra }} onOpen={onOpen} onExam={onExam} />)
+  const cardButtons = () => screen.getAllByRole('button', { name: /Empezar|Repasar/ })
+
+  it('greets by name in the h1 and shows the eyebrow and the progress card', () => {
+    renderMap(['board', 'movement'])
+    expect(screen.getByRole('heading', { level: 1, name: 'Hola, Ana' })).toBeInTheDocument()
+    expect(screen.getByText('Tus módulos')).toBeInTheDocument()
+    expect(screen.getByText('Tu progreso')).toBeInTheDocument()
+    expect(screen.getByText('2 de 5 módulos completados')).toBeInTheDocument()
+    // compact mobile text, same card
+    expect(screen.getByText('2 de 5 módulos')).toBeInTheDocument()
+  })
+
+  it('computes the progress text from the number of modules', () => {
+    renderMap([], modules.slice(0, 3))
+    expect(screen.getByText('0 de 3 módulos completados')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '0 de 3 módulos completados' })).toBeInTheDocument()
+  })
+
+  it('marks the bar cell of the next module as current', () => {
+    renderMap(['board', 'movement'])
+    const cells = screen.getByRole('img', { name: '2 de 5 módulos completados' }).querySelectorAll('[data-state]')
+    expect([...cells].map((c) => c.getAttribute('data-state'))).toEqual(['filled', 'filled', 'current', 'empty', 'empty'])
+  })
 
   it('shows title, objectives joined with a dot and the lesson count', () => {
-    render(<ModuleMap lang="es" modules={withObjectives} progress={progress([])} onOpen={noop} onExam={noop} />)
+    renderMap([], withObjectives)
     expect(screen.getByText('Módulo board')).toBeInTheDocument()
     expect(screen.getByText('Tablero · Casillas')).toBeInTheDocument()
     expect(screen.getAllByText('3 lecciones')).toHaveLength(5)
   })
 
-  it('keeps the exam locked with 4 of 5 done and says 1 module is missing', () => {
-    render(<ModuleMap lang="es" modules={modules} progress={progress(modules.slice(0, 4).map((m) => m.id))} onOpen={noop} onExam={noop} />)
-    expect(screen.getByRole('img', { name: '4 de 5 módulos completados' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Hacer la prueba' })).toBeDisabled()
-    expect(screen.getByText('Completa 1 módulo más para habilitar la prueba')).toBeInTheDocument()
+  it('completed card: Completado chip with check icon, Repasar and a check badge', () => {
+    renderMap(['board'])
+    const card = cardButtons()[0]
+    expect(card).toHaveTextContent('Completado')
+    expect(card).toHaveTextContent('Repasar')
+    expect(card.querySelectorAll('svg')).toHaveLength(2) // badge + chip
   })
 
-  const cardButtons = () => screen.getAllByRole('button', { name: /Empezar|Repasar/ })
+  it('next card: number badge, lesson count and Empezar with an arrow', () => {
+    renderMap(['board', 'movement'])
+    const next = cardButtons()[2]
+    expect(next).toHaveTextContent('3')
+    expect(next).toHaveTextContent('3 lecciones')
+    expect(next).toHaveTextContent('Empezar')
+    expect(next.querySelector('[data-badge]')).toHaveTextContent('3')
+    expect(next.querySelector('svg')).not.toBeNull()
+    expect(next.className).toContain('bg-tan')
+  })
+
+  it('never shows in-progress wording', () => {
+    renderMap(['board', 'movement'])
+    expect(screen.queryByText(/En curso|vistas|Continuar/)).toBeNull()
+  })
 
   it('only the first module is open at the start; the rest wait for the previous one', () => {
-    const { container } = render(<ModuleMap lang="es" modules={modules} progress={progress([])} onOpen={noop} onExam={noop} />)
+    const { container } = renderMap([])
     expect(cardButtons()).toHaveLength(1)
     expect(cardButtons()[0]).toHaveTextContent('Empezar')
-    expect(screen.queryByText('En curso')).toBeNull()
-    expect(container.querySelectorAll('[aria-disabled="true"]')).toHaveLength(4)
+    expect(container.querySelectorAll('[aria-disabled="true"]')).toHaveLength(5) // 4 modules + exam
     expect(screen.getByText('Completa el módulo 1 para desbloquear este módulo.')).toBeInTheDocument()
     expect(screen.getByText('Completa el módulo 4 para desbloquear este módulo.')).toBeInTheDocument()
   })
 
-  it('open cards are a single button with no block element inside; locked cards are named groups with a locked label', () => {
-    const { container } = render(<ModuleMap lang="es" modules={modules} progress={progress([])} onOpen={noop} onExam={noop} />)
-    expect(container.querySelectorAll('button div, button section, button p')).toHaveLength(0)
-    const groups = screen.getAllByRole('group')
+  it('locked module cards are dashed named groups with a Bloqueado chip and a lock icon, no emoji', () => {
+    const { container } = renderMap([])
+    const groups = screen.getAllByRole('group').filter((g) => g.textContent?.includes('Bloqueado'))
     expect(groups).toHaveLength(4)
     expect(groups[0]).toHaveAttribute('aria-disabled', 'true')
-    expect(groups[0]).toHaveTextContent('Bloqueado')
+    expect(groups[0].className).toContain('border-dashed')
+    expect(groups[0].querySelectorAll('svg')).toHaveLength(2) // badge + chip
+    expect(container.textContent).not.toContain('🔒')
   })
 
-  it('disables the exam button when there are no modules', () => {
-    render(<ModuleMap lang="es" modules={[]} progress={progress([])} onOpen={noop} onExam={noop} />)
+  it('open cards are a single button with no block element inside', () => {
+    const { container } = renderMap(['board'])
+    expect(container.querySelectorAll('button div, button section, button p, button h3')).toHaveLength(0)
+  })
+
+  it('hides objectives below md on cards', () => {
+    renderMap([], withObjectives)
+    expect(screen.getByText('Tablero · Casillas').className).toContain('max-md:hidden')
+  })
+
+  it('keeps the grid and the header row from squeezing', () => {
+    const { container } = renderMap([])
+    const grid = container.querySelector('[data-tour="module-map"]')
+    expect(grid?.className).toContain('grid-cols-1')
+    expect(grid?.className).toContain('md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))]')
+    expect(container.querySelector('section')?.className).toContain('max-w-[1280px]')
+    expect(screen.getByTestId('progress-wrap').className).toContain('md:flex-[1_1_360px]')
+  })
+
+  it('exam cell: title, locked chip and reason until all modules are done; no question count', () => {
+    renderMap(['board', 'movement', 'capture-check', 'mate-draw'])
+    const exam = document.querySelector('[data-tour="exam-button"]') as HTMLElement
+    expect(exam).toHaveTextContent('Prueba final')
+    expect(exam).toHaveTextContent('Bloqueada')
+    expect(exam).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('button', { name: 'Hacer la prueba' })).toBeDisabled()
+    expect(screen.getByText('Completa 1 módulo más para habilitar la prueba')).toBeInTheDocument()
+    expect(screen.queryByText(/preguntas/)).toBeNull()
   })
 
-  it('finishing a module opens the next one, and finished modules stay open to repeat', async () => {
-    const onOpen = vi.fn()
-    render(<ModuleMap lang="es" modules={modules} progress={progress(['board', 'movement'])} onOpen={onOpen} onExam={noop} />)
-    expect(cardButtons().map((b) => /Repasar/.test(b.textContent ?? ''))).toEqual([true, true, false])
-    expect(cardButtons()[2]).toHaveTextContent('Empezar')
-    await userEvent.click(cardButtons()[1])
-    expect(onOpen).toHaveBeenCalledWith('movement')
+  it('unlocks the exam when all are done and opens it', async () => {
+    const onExam = vi.fn()
+    renderMap(modules.map((m) => m.id), modules, {}, noop, onExam)
+    const exam = document.querySelector('[data-tour="exam-button"]') as HTMLElement
+    expect(exam).not.toHaveTextContent('Bloqueada')
+    await userEvent.click(screen.getByRole('button', { name: 'Hacer la prueba' }))
+    expect(onExam).toHaveBeenCalledOnce()
   })
 
   it('shows the saved exam result', () => {
-    render(
-      <ModuleMap
-        lang="es"
-        modules={modules}
-        progress={{ ...progress(modules.map((m) => m.id)), examResult: { percent: 80, passed: true, at: 'x' } }}
-        onOpen={noop}
-        onExam={noop}
-      />,
-    )
+    renderMap(modules.map((m) => m.id), modules, { examResult: { percent: 80, passed: true, at: 'x' } })
     expect(screen.getByText('80 % — ¡Aprobaste!')).toBeInTheDocument()
   })
 
-  it('unlocks the exam when all 5 are done', () => {
-    render(<ModuleMap lang="es" modules={modules} progress={progress(modules.map((m) => m.id))} onOpen={noop} onExam={noop} />)
-    expect(screen.getByRole('button', { name: 'Hacer la prueba' })).toBeEnabled()
+  it('disables the exam button when there are no modules', () => {
+    renderMap([], [])
+    expect(screen.getByRole('button', { name: 'Hacer la prueba' })).toBeDisabled()
+  })
+
+  it('finished modules stay open to repeat', async () => {
+    const onOpen = vi.fn()
+    renderMap(['board', 'movement'], modules, {}, onOpen)
+    expect(cardButtons().map((b) => /Repasar/.test(b.textContent ?? ''))).toEqual([true, true, false])
+    await userEvent.click(cardButtons()[1])
+    expect(onOpen).toHaveBeenCalledWith('movement')
   })
 })
 

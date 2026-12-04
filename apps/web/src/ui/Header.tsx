@@ -31,12 +31,12 @@ export function Header({ lang, onLang, langDisabled, onHelp }: Props) {
         <span className="hidden md:inline">{t(lang, 'appTitle')}</span>
       </div>
       <button type="button" className={HB} disabled={langDisabled} onClick={() => onLang(other)}>
-        <IconGlobe />
+        <IconGlobe className="max-md:size-5" />
         <span className="sr-only md:not-sr-only">{LANG_NAME[lang]}</span>
       </button>
       {onHelp && (
         <button type="button" className={HB} onClick={onHelp}>
-          <IconHelp />
+          <IconHelp className="max-md:size-5" />
           <span className="sr-only md:not-sr-only">{t(lang, 'help')}</span>
         </button>
       )}
