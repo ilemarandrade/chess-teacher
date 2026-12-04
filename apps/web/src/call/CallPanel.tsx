@@ -71,7 +71,7 @@ export function CallPanel({ lang, failure, end, strikes, hasNext, moduleNumber, 
         <div className="mt-auto flex flex-wrap gap-3.5 pt-2 max-md:flex-col [&>button]:max-md:w-full">
           {action && <Button onClick={action.kind === 'next' ? onNext : onRetry}>{t(lang, action.label)}</Button>}
           <Button variant="secondary" onClick={onBack}>
-            {t(lang, 'back')}
+            {t(lang, 'lessonBackToModules')}
           </Button>
         </div>
       </Card>

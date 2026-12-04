@@ -140,6 +140,14 @@ describe('CallScreen', () => {
     expect(vi.mocked(call.hangUp).mock.invocationCallOrder[0]).toBeLessThan(onExit.mock.invocationCallOrder[0])
   })
 
+  it.each([
+    ['idle', { ...initialCallState }],
+    ['in_call', undefined],
+  ] as const)('%s renders no nested main landmark', (_n, over) => {
+    show(over ? makeCall(over) : makeCall())
+    expect(document.querySelector('main')).toBeNull()
+  })
+
   it('has no text mode', () => {
     show(makeCall())
     expect(screen.queryByRole('button', { name: /Escribir/ })).not.toBeInTheDocument()
@@ -166,8 +174,8 @@ describe('CallScreen', () => {
     expect(heading.previousElementSibling).toHaveTextContent('Conectando')
     const items = screen.getAllByRole('listitem')
     expect(items[0]).toHaveTextContent('1Listo: Permiso del micrófono')
-    expect(items[1]).toHaveTextContent('2Conectando')
-    expect(items[2]).toHaveTextContent('3Esperando al tutor')
+    expect(items[1]).toHaveTextContent('2Conectando con el tutor')
+    expect(items[2]).toHaveTextContent('3Esperando que el tutor salude')
     expect(items[1].className).toContain('font-bold')
     expect(items[2].firstElementChild?.className).toContain('border-dashed')
     expect(items[1].firstElementChild?.className).toContain('bg-tan')
@@ -199,9 +207,9 @@ describe('CallScreen', () => {
 
   it('connecting announces the current step in the status region', () => {
     const { rerender, onExit } = show(makeCall({ phase: 'connecting', step: 2 }))
-    expect(screen.getByRole('status')).toHaveTextContent('Conectando')
+    expect(screen.getByRole('status')).toHaveTextContent('Conectando con el tutor')
     rerender(<CallScreen lang="es" title="El tablero" call={makeCall({ phase: 'connecting', step: 3 })} moduleNumber={2} hasNext onNext={vi.fn()} onExit={onExit} />)
-    expect(screen.getByRole('status')).toHaveTextContent('Esperando al tutor')
+    expect(screen.getByRole('status')).toHaveTextContent('Esperando que el tutor salude')
   })
 
   it('without a board there is no board toggle and no empty second column', () => {
@@ -232,7 +240,7 @@ describe('CallScreen', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(call.start).toHaveBeenCalledTimes(1)
-    await userEvent.click(screen.getByRole('button', { name: 'Volver al mapa' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a módulos' }))
     expect(onExit).toHaveBeenCalledTimes(1)
   })
 

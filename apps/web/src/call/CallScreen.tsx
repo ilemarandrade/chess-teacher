@@ -161,7 +161,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
     return (
       <Shell>
         {bar}
-        <main className="mx-auto flex w-full max-w-[1280px] justify-center px-6 py-10 max-md:px-3.5 max-md:py-6">
+        <div className="mx-auto flex w-full max-w-[1280px] justify-center px-6 py-10 max-md:px-3.5 max-md:py-6">
           <Card as="section" className="flex w-full max-w-[680px] flex-col items-center gap-[22px] p-9 text-center max-md:p-5">
             <h1 className="font-sans text-[30px] font-bold leading-[1.2] text-ink">{title}</h1>
             <div className="flex flex-wrap justify-center gap-3.5">
@@ -171,7 +171,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
               </Button>
             </div>
           </Card>
-        </main>
+        </div>
       </Shell>
     )
   }
@@ -259,7 +259,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
       <ShellBar lang={lang} title={title} moduleNumber={moduleNumber} onExit={onExit} clock={clock} />
       <h1 className="sr-only">{title}</h1>
       {showBoard ? (
-        <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-3.5 p-3.5 md:flex-row md:flex-wrap md:items-stretch md:gap-7 md:p-7">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-3.5 p-3.5 md:flex-row md:flex-wrap md:items-stretch md:gap-7 md:p-7">
           <Card className="flex flex-col gap-3.5 self-center p-2.5 max-md:shadow-[4px_4px_0_#1A1512] md:flex-[0_1_auto] md:self-start md:p-[18px]">
             <div className="w-[318px] max-w-full border-[3px] border-ink md:w-[480px]">
               <Board fen={state.board!.fen} moves={state.board!.moves} applied={state.board!.applied} width="100%" />
@@ -293,9 +293,9 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
 
             {controls(true)}
           </section>
-        </main>
+        </div>
       ) : (
-        <main className="mx-auto flex w-full max-w-[1280px] justify-center px-6 py-10 max-md:px-3.5 max-md:py-6">
+        <div className="mx-auto flex w-full max-w-[1280px] justify-center px-6 py-10 max-md:px-3.5 max-md:py-6">
           <Card as="section" className="flex w-full max-w-[680px] flex-col items-center gap-[22px] p-9 text-center max-md:p-5">
             <Avatar className="size-24 text-[68px]" />
             <div>
@@ -306,7 +306,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
             <Captions lang={lang} caption={state.caption} className="bg-cream px-[18px] py-4" textClass="text-2xl leading-[1.4]" />
             {controls(false)}
           </Card>
-        </main>
+        </div>
       )}
     </Shell>
   )

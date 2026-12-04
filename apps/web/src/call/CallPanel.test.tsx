@@ -23,17 +23,17 @@ describe('CallPanel', () => {
   it('mic: retry microphone + back', async () => {
     const h = show({ failure: 'mic' })
     expect(screen.getByRole('alert')).toHaveTextContent('micrófono')
-    expect(buttons()).toEqual(['Reintentar micrófono', 'Volver al mapa'])
+    expect(buttons()).toEqual(['Reintentar micrófono', 'Volver a módulos'])
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar micrófono' }))
     expect(h.onRetry).toHaveBeenCalledTimes(1)
-    await userEvent.click(screen.getByRole('button', { name: 'Volver al mapa' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a módulos' }))
     expect(h.onBack).toHaveBeenCalledTimes(1)
   })
 
   it('connection: retry + back', async () => {
     const h = show({ failure: 'connection' })
     expect(screen.getByRole('heading', { name: 'No pudimos conectar' })).toBeInTheDocument()
-    expect(buttons()).toEqual(['Reintentar', 'Volver al mapa'])
+    expect(buttons()).toEqual(['Reintentar', 'Volver a módulos'])
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(h.onRetry).toHaveBeenCalledTimes(1)
   })
@@ -42,7 +42,7 @@ describe('CallPanel', () => {
     const h = show({ failure: 'cut' })
     expect(screen.getByRole('heading', { name: 'Se cortó la llamada' })).toBeInTheDocument()
     expect(screen.getByText('Los módulos que ya completaste siguen guardados.')).toBeInTheDocument()
-    expect(buttons()).toEqual(['Reintentar', 'Volver al mapa'])
+    expect(buttons()).toEqual(['Reintentar', 'Volver a módulos'])
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(h.onRetry).toHaveBeenCalledTimes(1)
   })
@@ -54,8 +54,8 @@ describe('CallPanel', () => {
   ] as const)('%s: back only', async (failure, title) => {
     const h = show({ failure })
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
-    expect(buttons()).toEqual(['Volver al mapa'])
-    await userEvent.click(screen.getByRole('button', { name: 'Volver al mapa' }))
+    expect(buttons()).toEqual(['Volver a módulos'])
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a módulos' }))
     expect(h.onBack).toHaveBeenCalledTimes(1)
     expect(h.onRetry).not.toHaveBeenCalled()
   })
@@ -64,13 +64,13 @@ describe('CallPanel', () => {
     show({ end: 'off_topic_limit', strikes: 3 })
     expect(screen.getByRole('heading', { name: 'Llamada cerrada' })).toBeInTheDocument()
     expect(screen.getByText('Avisos usados: 3 de 3')).toBeInTheDocument()
-    expect(buttons()).toEqual(['Volver al mapa'])
+    expect(buttons()).toEqual(['Volver a módulos'])
   })
 
   it('time_limit: continue module (retry) + back', async () => {
     const h = show({ end: 'time_limit' })
     expect(screen.getByRole('heading', { name: 'Se acabó el tiempo' })).toBeInTheDocument()
-    expect(buttons()).toEqual(['Volver a llamar', 'Volver al mapa'])
+    expect(buttons()).toEqual(['Volver a llamar', 'Volver a módulos'])
     await userEvent.click(screen.getByRole('button', { name: 'Volver a llamar' }))
     expect(h.onRetry).toHaveBeenCalledTimes(1)
   })
@@ -78,7 +78,7 @@ describe('CallPanel', () => {
   it('finished with a next module: next + back', async () => {
     const h = show({ end: 'finished' })
     expect(screen.getByRole('heading', { name: 'Módulo 2 completado' })).toBeInTheDocument()
-    expect(buttons()).toEqual(['Siguiente módulo', 'Volver al mapa'])
+    expect(buttons()).toEqual(['Siguiente módulo', 'Volver a módulos'])
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente módulo' }))
     expect(h.onNext).toHaveBeenCalledTimes(1)
     expect(h.onRetry).not.toHaveBeenCalled()
@@ -86,7 +86,7 @@ describe('CallPanel', () => {
 
   it('finished on the last module: back only', () => {
     show({ end: 'finished', hasNext: false })
-    expect(buttons()).toEqual(['Volver al mapa'])
+    expect(buttons()).toEqual(['Volver a módulos'])
   })
 
   it.each([
@@ -105,7 +105,7 @@ describe('CallPanel', () => {
   it('shows the strikes note in a note box and a 44px+ button row', () => {
     show({ end: 'off_topic_limit', strikes: 3 })
     expect(screen.getByText('Avisos usados: 3 de 3').className).toContain('bg-cream')
-    expect(screen.getByRole('button', { name: 'Volver al mapa' }).parentElement?.className).toContain('mt-auto')
+    expect(screen.getByRole('button', { name: 'Volver a módulos' }).parentElement?.className).toContain('mt-auto')
   })
 
   it('renders in English', () => {
