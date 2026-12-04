@@ -212,6 +212,40 @@ describe('ModuleMap', () => {
     expect(screen.getByRole('tooltip', { name: /módulo 1 para desbloquear/ })).toBeInTheDocument()
   })
 
+  it('tips are hidden by default and reveal on hover or keyboard focus (CSS), card is focusable', async () => {
+    renderMap([])
+    const tip = screen.getByText('Completa el módulo 1 para desbloquear este módulo.')
+    const card = tip.parentElement as HTMLElement
+    expect(card).toHaveAttribute('tabindex', '0')
+    expect(tip).toHaveAttribute('data-open', 'false')
+    expect(tip.className).toContain('hidden')
+    expect(tip.className).toContain('group-hover:block')
+    expect(tip.className).toContain('group-focus-visible:block')
+    expect(card.className).toContain('group')
+    card.focus()
+    expect(card).toHaveFocus()
+    expect(tip).toBeInTheDocument() // still in the DOM and described by the card (display:none text is announced)
+  })
+
+  it('a click toggles the tip open, a second click, Escape or blur close it', async () => {
+    renderMap([])
+    const tip = screen.getByText('Completa el módulo 1 para desbloquear este módulo.')
+    const card = tip.parentElement as HTMLElement
+    await userEvent.click(card)
+    expect(tip).toHaveAttribute('data-open', 'true')
+    expect(tip.className).toContain('block')
+    expect(tip.className).not.toContain('hidden')
+    await userEvent.click(card)
+    expect(tip).toHaveAttribute('data-open', 'false')
+    await userEvent.click(card)
+    await userEvent.keyboard('{Escape}')
+    expect(tip).toHaveAttribute('data-open', 'false')
+    await userEvent.click(card)
+    expect(tip).toHaveAttribute('data-open', 'true')
+    await userEvent.click(document.body) // blur
+    expect(tip).toHaveAttribute('data-open', 'false')
+  })
+
   it('finished modules stay open to repeat', async () => {
     const onOpen = vi.fn()
     renderMap(['board', 'movement'], modules, {}, onOpen)

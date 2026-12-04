@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react'
 import type { Lang, ModuleInfo } from '../api/types'
 import { t } from '../i18n'
 import { isLocked } from '../app/unlock'
@@ -30,18 +31,65 @@ const NUM = 'flex size-11 flex-none items-center justify-center border-[3px] tex
 const NUM_DARK = 'border-ink bg-ink text-cream'
 const NUM_LOCKED = 'border-dashed border-brown bg-cream text-brown'
 const TITLE = 'min-w-0 text-[21px] font-bold leading-[1.2] [overflow-wrap:anywhere]'
-// Canvas `.tip`: dark box under the locked card with an arrow; always shown here so the reason is never hidden.
+// Canvas `.tip`: dark box under the locked card with an arrow. Hidden (display:none) until hover, keyboard focus or a tap
+// toggles it open; the text stays referenced by aria-describedby, which screen readers read even from a hidden node.
 const TIP =
   'absolute left-4 right-4 top-[calc(100%+14px)] z-[5] border-[3px] border-ink bg-ink px-3.5 py-2.5 text-left text-sm font-medium leading-[1.35] text-paper ' +
   'shadow-[4px_4px_0_#B58863] before:absolute before:-top-[11px] before:left-[22px] before:border-8 before:border-transparent before:border-t-0 before:border-b-ink before:content-[""]'
-// Room for the tooltip (arrow offset 14px + up to 3 lines) so it does not cover the next row.
-const LOCKED_LI = 'pb-[88px]'
+
+interface LockedCardProps {
+  tipId: string
+  tip?: string
+  className: string
+  dataTour?: string
+  children: ReactNode
+}
+
+// Locked card (canvas `.mc.lk`): focusable; the reason tip shows on hover, focus-visible or when toggled open
+// by a tap/click (second tap, Escape or blur closes it).
+function LockedCard({ tipId, tip, className, dataTour, children }: LockedCardProps) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div
+      role="group"
+      tabIndex={0}
+      aria-disabled="true"
+      aria-describedby={tip ? tipId : undefined}
+      data-tour={dataTour}
+      className={`group ${className}`}
+      onClick={() => setOpen((o) => !o)}
+      onBlur={() => setOpen(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false)
+      }}
+    >
+      {children}
+      {tip && (
+        <span
+          id={tipId}
+          role="tooltip"
+          data-open={open}
+          className={`${TIP} ${open ? 'block' : 'hidden group-hover:block group-focus-visible:block'}`}
+        >
+          {tip}
+        </span>
+      )}
+    </div>
+  )
+}
 
 export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
   const done = modules.filter((m) => progress.completed.includes(m.id)).length
   const remaining = modules.length - done
   const examLocked = modules.length === 0 || remaining > 0
   const label = t(lang, 'modulesProgressLabel', { done, total: modules.length })
+  const examTitle = <h2 className="m-0 text-[21px] font-bold [overflow-wrap:anywhere]">{t(lang, 'examCardTitle')}</h2>
+  const examText = <p className="m-0 text-[15px] leading-[1.4] max-md:hidden">{t(lang, 'examCardText')}</p>
+  const examResult = progress.examResult && (
+    <p className="m-0 font-bold">
+      {progress.examResult.percent} % — {t(lang, progress.examResult.passed ? 'examPassed' : 'examFailed')}
+    </p>
+  )
   const nextIndex = modules.findIndex((m) => !progress.completed.includes(m.id) && !isLocked(modules, progress.completed, m.id))
   return (
     <section className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 py-[18px] md:gap-7 md:px-12 md:pb-[120px] md:pt-10">
@@ -80,9 +128,9 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
             <span className="text-[15px] leading-[1.4] max-md:hidden">{m.objectives.join(' · ')}</span>
           )
           return (
-            <li key={m.id} className={`relative min-w-0${locked ? ` ${LOCKED_LI}` : ''}`}>
+            <li key={m.id} className="relative min-w-0">
               {locked ? (
-                <div role="group" aria-disabled="true" aria-describedby={`tip-${m.id}`} className={`${MC} ${MC_LOCKED}`}>
+                <LockedCard tipId={`tip-${m.id}`} tip={t(lang, 'moduleLockedTip', { n: index })} className={`${MC} ${MC_LOCKED}`}>
                   <span className="flex items-center gap-3">
                     <span data-badge className={`${NUM} ${NUM_LOCKED}`}>
                       <IconLock />
@@ -95,10 +143,7 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
                   <span className={TITLE}>{m.title}</span>
                   {objectives}
                   <span className="text-sm font-medium">{lessons}</span>
-                  <span id={`tip-${m.id}`} role="tooltip" className={TIP}>
-                    {t(lang, 'moduleLockedTip', { n: index })}
-                  </span>
-                </div>
+                </LockedCard>
               ) : (
                 <button
                   type="button"
@@ -133,17 +178,14 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
             </li>
           )
         })}
-        <li className={`relative min-w-0${examLocked ? ` ${LOCKED_LI}` : ''}`}>
-          <div
-            data-tour="exam-button"
-            role="group"
-            aria-disabled={examLocked ? 'true' : undefined}
-            aria-describedby={examLocked && modules.length > 0 ? 'tip-exam' : undefined}
-            className={`${MC} ${
-              examLocked ? MC_LOCKED : 'border-ink bg-paper shadow-[6px_6px_0_#1A1512] max-md:shadow-[4px_4px_0_#1A1512]'
-            }`}
-          >
-            {examLocked && (
+        <li className="relative min-w-0">
+          {examLocked ? (
+            <LockedCard
+              tipId="tip-exam"
+              tip={modules.length > 0 ? t(lang, 'examLockedTip', { n: modules.length }) : undefined}
+              dataTour="exam-button"
+              className={`${MC} ${MC_LOCKED}`}
+            >
               <span className="flex items-center gap-3">
                 <span className={`${NUM} ${NUM_LOCKED}`}>
                   <IconLock />
@@ -153,26 +195,24 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
                   {t(lang, 'examLockedChip')}
                 </Chip>
               </span>
-            )}
-            <h2 className="m-0 text-[21px] font-bold [overflow-wrap:anywhere]">{t(lang, 'examCardTitle')}</h2>
-            <p className="m-0 text-[15px] leading-[1.4] max-md:hidden">{t(lang, 'examCardText')}</p>
-            {examLocked ? (
-              modules.length > 0 && (
-                <span id="tip-exam" role="tooltip" className={TIP}>
-                  {t(lang, 'examLockedTip', { n: modules.length })}
-                </span>
-              )
-            ) : (
+              {examTitle}
+              {examText}
+              {examResult}
+            </LockedCard>
+          ) : (
+            <div
+              data-tour="exam-button"
+              role="group"
+              className={`${MC} border-ink bg-paper shadow-[6px_6px_0_#1A1512] max-md:shadow-[4px_4px_0_#1A1512]`}
+            >
+              {examTitle}
+              {examText}
               <div>
                 <Button onClick={onExam}>{t(lang, 'examButton')}</Button>
               </div>
-            )}
-            {progress.examResult && (
-              <p className="m-0 font-bold">
-                {progress.examResult.percent} % — {t(lang, progress.examResult.passed ? 'examPassed' : 'examFailed')}
-              </p>
-            )}
-          </div>
+              {examResult}
+            </div>
+          )}
         </li>
       </ol>
     </section>
