@@ -46,7 +46,9 @@ export function TourScreen({ lang, progress, update, onDone, startMeter }: Props
               aria-current={n === step ? 'step' : undefined}
               className={`flex min-w-0 flex-[1_1_120px] flex-col gap-1.5 text-[13px] ${n === step ? 'font-bold' : 'font-medium'}`}
             >
-              <Segmented total={1} filled={n < step ? 1 : 0} current={n === step ? 0 : undefined} label={name} />
+              <div aria-hidden="true">
+                <Segmented total={1} filled={n < step ? 1 : 0} current={n === step ? 0 : undefined} label={name} />
+              </div>
               {name}
             </li>
           )
@@ -70,7 +72,7 @@ export function TourScreen({ lang, progress, update, onDone, startMeter }: Props
           <button
             type="button"
             onClick={finish}
-            className="ml-auto inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 font-sans text-base font-bold text-ink focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-tan"
+            className="ml-auto inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 font-sans text-base font-bold text-ink underline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-tan"
           >
             {t(lang, 'tourSkip')}
           </button>

@@ -84,6 +84,9 @@ describe('TourScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(within(list).getAllByRole('listitem')[1]).toHaveAttribute('aria-current', 'step')
     expect(items[0]).not.toHaveAttribute('aria-current')
+    expect(screen.queryAllByRole('img')).toHaveLength(0) // bars are decorative, the visible name is read once
+    const states = () => [...list.querySelectorAll('[data-state]')].map((e) => e.getAttribute('data-state'))
+    expect(states()).toEqual(['filled', 'current', 'empty', 'empty', 'empty'])
   })
   it('shows "Paso N de 5" and updates it on Siguiente', async () => {
     setup()
