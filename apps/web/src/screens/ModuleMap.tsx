@@ -24,12 +24,18 @@ const MC_OPEN =
   'cursor-pointer border-ink shadow-[6px_6px_0_#1A1512] max-md:shadow-[4px_4px_0_#1A1512] ' +
   'hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[8px_8px_0_#1A1512] ' +
   'focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-tan'
-const MC_LOCKED = 'cursor-not-allowed border-dashed border-brown bg-cream text-brown shadow-none'
+const MC_LOCKED = 'relative cursor-not-allowed border-dashed border-brown bg-cream text-brown shadow-none'
 // Canvas `.num`: 44px badge (38px on mobile).
 const NUM = 'flex size-11 flex-none items-center justify-center border-[3px] text-[22px] font-bold max-md:size-[38px]'
 const NUM_DARK = 'border-ink bg-ink text-cream'
 const NUM_LOCKED = 'border-dashed border-brown bg-cream text-brown'
-const TITLE = 'text-[21px] font-bold leading-[1.2]'
+const TITLE = 'min-w-0 text-[21px] font-bold leading-[1.2] [overflow-wrap:anywhere]'
+// Canvas `.tip`: dark box under the locked card with an arrow; always shown here so the reason is never hidden.
+const TIP =
+  'absolute left-4 right-4 top-[calc(100%+14px)] z-[5] border-[3px] border-ink bg-ink px-3.5 py-2.5 text-left text-sm font-medium leading-[1.35] text-paper ' +
+  'shadow-[4px_4px_0_#B58863] before:absolute before:-top-[11px] before:left-[22px] before:border-8 before:border-transparent before:border-t-0 before:border-b-ink before:content-[""]'
+// Room for the tooltip (arrow offset 14px + up to 3 lines) so it does not cover the next row.
+const LOCKED_LI = 'pb-[88px]'
 
 export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
   const done = modules.filter((m) => progress.completed.includes(m.id)).length
@@ -38,16 +44,16 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
   const label = t(lang, 'modulesProgressLabel', { done, total: modules.length })
   const nextIndex = modules.findIndex((m) => !progress.completed.includes(m.id) && !isLocked(modules, progress.completed, m.id))
   return (
-    <section className="flex w-full max-w-[1280px] flex-col gap-4 px-4 py-[18px] md:gap-7 md:px-12 md:pb-[120px] md:pt-10">
+    <section className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 py-[18px] md:gap-7 md:px-12 md:pb-[120px] md:pt-10">
       <div className="flex flex-wrap items-end justify-between gap-4 md:gap-6">
         <div>
           <div className="text-[13px] font-bold uppercase tracking-[0.08em] max-md:hidden">{t(lang, 'modulesEyebrow')}</div>
-          <h1 className="m-0 text-[34px] leading-[1.05] text-ink md:mt-1.5 md:text-5xl">
+          <h1 className="m-0 text-[34px] font-bold leading-[1.05] text-ink md:mt-1.5 md:text-5xl">
             <span className="block text-[15px] font-medium leading-normal md:inline md:text-[length:inherit] md:font-[inherit] md:leading-[inherit]">
               {t(lang, 'modulesGreeting')}
               <span className="max-md:hidden">,</span>
             </span>{' '}
-            <span>{progress.name}</span>
+            <span className="[overflow-wrap:anywhere]">{progress.name}</span>
           </h1>
         </div>
         <div data-testid="progress-wrap" className="w-full md:max-w-[520px] md:flex-[1_1_360px]">
@@ -74,9 +80,9 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
             <span className="text-[15px] leading-[1.4] max-md:hidden">{m.objectives.join(' · ')}</span>
           )
           return (
-            <li key={m.id} className="relative min-w-0">
+            <li key={m.id} className={`relative min-w-0${locked ? ` ${LOCKED_LI}` : ''}`}>
               {locked ? (
-                <div role="group" aria-disabled="true" className={`${MC} ${MC_LOCKED}`}>
+                <div role="group" aria-disabled="true" aria-describedby={`tip-${m.id}`} className={`${MC} ${MC_LOCKED}`}>
                   <span className="flex items-center gap-3">
                     <span data-badge className={`${NUM} ${NUM_LOCKED}`}>
                       <IconLock />
@@ -89,7 +95,9 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
                   <span className={TITLE}>{m.title}</span>
                   {objectives}
                   <span className="text-sm font-medium">{lessons}</span>
-                  <span className="text-sm font-medium">{t(lang, 'moduleLockedTip', { n: index })}</span>
+                  <span id={`tip-${m.id}`} role="tooltip" className={TIP}>
+                    {t(lang, 'moduleLockedTip', { n: index })}
+                  </span>
                 </div>
               ) : (
                 <button
@@ -125,11 +133,12 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
             </li>
           )
         })}
-        <li className="relative min-w-0">
+        <li className={`relative min-w-0${examLocked ? ` ${LOCKED_LI}` : ''}`}>
           <div
             data-tour="exam-button"
             role="group"
             aria-disabled={examLocked ? 'true' : undefined}
+            aria-describedby={examLocked && modules.length > 0 ? 'tip-exam' : undefined}
             className={`${MC} ${
               examLocked ? MC_LOCKED : 'border-ink bg-paper shadow-[6px_6px_0_#1A1512] max-md:shadow-[4px_4px_0_#1A1512]'
             }`}
@@ -145,17 +154,18 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
                 </Chip>
               </span>
             )}
-            <h2 className="m-0 text-[21px] font-bold">{t(lang, 'examCardTitle')}</h2>
+            <h2 className="m-0 text-[21px] font-bold [overflow-wrap:anywhere]">{t(lang, 'examCardTitle')}</h2>
             <p className="m-0 text-[15px] leading-[1.4] max-md:hidden">{t(lang, 'examCardText')}</p>
-            <div>
-              <Button disabled={examLocked} onClick={onExam}>
-                {t(lang, 'examButton')}
-              </Button>
-            </div>
-            {remaining > 0 && (
-              <p className="m-0 text-sm font-medium">
-                {remaining === 1 ? t(lang, 'examLockedOne') : t(lang, 'examLocked', { n: remaining })}
-              </p>
+            {examLocked ? (
+              modules.length > 0 && (
+                <span id="tip-exam" role="tooltip" className={TIP}>
+                  {t(lang, 'examLockedTip', { n: modules.length })}
+                </span>
+              )
+            ) : (
+              <div>
+                <Button onClick={onExam}>{t(lang, 'examButton')}</Button>
+              </div>
             )}
             {progress.examResult && (
               <p className="m-0 font-bold">

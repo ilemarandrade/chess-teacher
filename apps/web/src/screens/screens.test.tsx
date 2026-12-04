@@ -153,6 +153,7 @@ describe('ModuleMap', () => {
     expect(grid?.className).toContain('grid-cols-1')
     expect(grid?.className).toContain('md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))]')
     expect(container.querySelector('section')?.className).toContain('max-w-[1280px]')
+    expect(container.querySelector('section')?.className).toContain('mx-auto')
     expect(screen.getByTestId('progress-wrap').className).toContain('md:flex-[1_1_360px]')
   })
 
@@ -162,8 +163,9 @@ describe('ModuleMap', () => {
     expect(exam).toHaveTextContent('Prueba final')
     expect(exam).toHaveTextContent('Bloqueada')
     expect(exam).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByRole('button', { name: 'Hacer la prueba' })).toBeDisabled()
-    expect(screen.getByText('Completa 1 módulo más para habilitar la prueba')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Hacer la prueba' })).toBeNull()
+    expect(exam).toHaveTextContent('Demuestra lo que aprendiste.')
+    expect(screen.getByText('Termina los 5 módulos para hacer la prueba.')).toBeInTheDocument()
     expect(screen.queryByText(/preguntas/)).toBeNull()
   })
 
@@ -181,9 +183,33 @@ describe('ModuleMap', () => {
     expect(screen.getByText('80 % — ¡Aprobaste!')).toBeInTheDocument()
   })
 
-  it('disables the exam button when there are no modules', () => {
+  it('with no modules the exam is locked and has no button', () => {
     renderMap([], [])
-    expect(screen.getByRole('button', { name: 'Hacer la prueba' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Hacer la prueba' })).toBeNull()
+    expect(document.querySelector('[data-tour="exam-button"]')).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('h1 is bold like the canvas and long names/titles can wrap', () => {
+    const long = 'N'.repeat(35)
+    render(<ModuleMap lang="es" modules={modules} progress={{ ...progress([]), name: long }} onOpen={() => {}} onExam={() => {}} />)
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.className).toContain('font-bold')
+    expect(screen.getByText(long).className).toContain('[overflow-wrap:anywhere]')
+    expect(screen.getByText('Módulo board').className).toContain('[overflow-wrap:anywhere]')
+  })
+
+  it('locked reasons are tooltip boxes tied to their card and the exam cell', () => {
+    renderMap([])
+    const tips = screen.getAllByRole('tooltip')
+    expect(tips).toHaveLength(5) // 4 locked modules + exam
+    for (const tip of tips) {
+      expect(tip.className).toContain('absolute')
+      expect(tip.className).toContain('bg-ink')
+      const owner = tip.parentElement as HTMLElement
+      expect(owner).toHaveAttribute('aria-describedby', tip.id)
+      expect(owner.className).toContain('relative')
+    }
+    expect(screen.getByRole('tooltip', { name: /módulo 1 para desbloquear/ })).toBeInTheDocument()
   })
 
   it('finished modules stay open to repeat', async () => {
