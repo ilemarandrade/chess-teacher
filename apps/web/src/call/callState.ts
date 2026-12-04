@@ -13,6 +13,8 @@ export interface CallState {
   /** 0..3, from the controller's `strike` events. */
   strikes: number
   secondsLeft: number
+  /** Session length from the token, set when connected (elapsed = maxSeconds - secondsLeft). */
+  maxSeconds: number
   muted: boolean
   caption?: { role: 'student' | 'tutor'; text: string }
   endReason?: CallEnd
@@ -43,6 +45,7 @@ export const initialCallState: CallState = {
   segmentCount: 0,
   strikes: 0,
   secondsLeft: 0,
+  maxSeconds: 0,
   muted: false,
 }
 
@@ -56,7 +59,7 @@ export function callReducer(s: CallState, a: CallAction): CallState {
     case 'micGranted':
       return s.phase === 'connecting' ? { ...s, step: 2 } : s
     case 'connected':
-      return s.phase === 'connecting' ? { ...s, step: 3, segmentCount: a.segmentCount, secondsLeft: a.secondsLeft } : s
+      return s.phase === 'connecting' ? { ...s, step: 3, segmentCount: a.segmentCount, secondsLeft: a.secondsLeft, maxSeconds: a.secondsLeft } : s
     case 'tutorSpoke':
       return s.phase === 'connecting' ? { ...s, phase: 'in_call' } : s
     case 'board':

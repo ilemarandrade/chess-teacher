@@ -16,6 +16,7 @@ const inCall: CallState = {
   segment: 1,
   segmentCount: 3,
   secondsLeft: 760,
+  maxSeconds: 900,
   board: { fen: '8/8/8/8/8/8/8/8 w - - 0 1', moves: ['Nf3', 'Ne7+', 'Kh1'], applied: 2 },
   caption: { role: 'tutor', text: 'El caballo salta.' },
 }
@@ -49,6 +50,46 @@ describe('CallScreen', () => {
     const live = document.querySelector('[aria-live="polite"]') as HTMLElement
     expect(live).not.toBeNull()
     expect(within(live).getByText('El caballo salta.')).toBeInTheDocument()
+  })
+
+  it('in call the shell bar shows the module, lesson chip, time left and a back button', async () => {
+    const { onExit } = show(makeCall())
+    expect(screen.getByText(/^Módulo 2/)).toHaveTextContent('Módulo 2 · El tablero')
+    expect(screen.getByText('Lección 2 de 3')).toBeInTheDocument()
+    expect(screen.getByText(/12:40/)).toHaveTextContent('Quedan 12:40 min')
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a módulos' }))
+    expect(onExit).toHaveBeenCalledTimes(1)
+  })
+
+  it('in call with the board the tutor panel shows "En llamada" with the elapsed time', () => {
+    show(makeCall())
+    expect(screen.getByText('Tutor', { selector: 'div' })).toBeInTheDocument()
+    expect(screen.getByText('En llamada · 02:20')).toBeInTheDocument()
+    expect(screen.getByText('Avisos')).toBeInTheDocument()
+  })
+
+  it('hiding the board shows the call-only card: elapsed clock, no tutor states, board toggle back', async () => {
+    show(makeCall())
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar tablero' }))
+    expect(screen.getByText('En llamada · 02:20')).toBeInTheDocument()
+    expect(screen.queryByText(/Escuchando|Hablando|Pensando/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Mostrar tablero' })).toBeInTheDocument()
+    expect(screen.getByText(/12:40/)).toHaveTextContent('Quedan 12:40 min')
+  })
+
+  it('idle has the module in the bar but no lesson chip or clock', () => {
+    show(makeCall({ ...initialCallState }))
+    expect(screen.getByText(/^Módulo 2/)).toHaveTextContent('Módulo 2 · El tablero')
+    expect(screen.queryByText(/Lección \d/)).toBeNull()
+    expect(screen.queryByText(/Quedan/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Volver a módulos' })).toBeInTheDocument()
+  })
+
+  it('the captions eyebrow names the current speaker', () => {
+    const { rerender, onExit } = show(makeCall())
+    expect(screen.getByText('Subtítulos · Tutor')).toBeInTheDocument()
+    rerender(<CallScreen lang="es" title="El tablero" call={makeCall({ caption: { role: 'student', text: 'Hola' } })} moduleNumber={2} hasNext onNext={vi.fn()} onExit={onExit} />)
+    expect(screen.getByText('Subtítulos · Tú')).toBeInTheDocument()
   })
 
   it('labels the starting position', () => {
@@ -152,14 +193,15 @@ describe('CallScreen', () => {
   it('without a board there is no board toggle and no empty second column', () => {
     show(makeCall({ board: undefined }))
     expect(screen.queryByRole('button', { name: 'Ocultar tablero' })).not.toBeInTheDocument()
-    expect(document.querySelector('[class*="md:grid-cols"]')).toBeNull()
+    expect(screen.getByText('En llamada · 02:20')).toBeInTheDocument()
   })
 
-  it('hiding the board drops the two-column layout', async () => {
+  it('hiding the board swaps the board layout for the centered call-only card', async () => {
     show(makeCall())
-    expect(document.querySelector('[class*="md:grid-cols"]')).not.toBeNull()
+    expect(screen.getByTestId('board')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Ocultar tablero' }))
-    expect(document.querySelector('[class*="md:grid-cols"]')).toBeNull()
+    expect(screen.queryByTestId('board')).toBeNull()
+    expect(screen.getByText('Subtítulos · Tutor')).toBeInTheDocument()
   })
 
   it('captions name the speaker', () => {

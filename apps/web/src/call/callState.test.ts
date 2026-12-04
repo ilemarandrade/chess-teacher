@@ -13,6 +13,7 @@ describe('callReducer', () => {
     expect(s2).toMatchObject({ phase: 'connecting', step: 2 })
     const s3 = callReducer(s2, { type: 'connected', segmentCount: 3, secondsLeft: 900 })
     expect(s3).toMatchObject({ phase: 'connecting', step: 3, segmentCount: 3, secondsLeft: 900 })
+    expect(s3.maxSeconds).toBe(900)
     expect(callReducer(s3, { type: 'tutorSpoke' }).phase).toBe('in_call')
   })
 
