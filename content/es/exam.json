@@ -1,0 +1,112 @@
+[
+  {
+    "id": "q1",
+    "moduleId": "board",
+    "prompt": "¿Cuántas casillas tiene el tablero?",
+    "options": [
+      "32",
+      "64",
+      "100"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q2",
+    "moduleId": "board",
+    "prompt": "¿Qué piezas tiene cada jugador al empezar?",
+    "options": [
+      "16",
+      "8",
+      "20"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q3",
+    "moduleId": "movement",
+    "prompt": "¿Cómo se mueve el caballo?",
+    "options": [
+      "En diagonal",
+      "En forma de L",
+      "En línea recta"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q4",
+    "moduleId": "movement",
+    "prompt": "¿Cuántas casillas avanza un peón en su primera jugada, como máximo?",
+    "options": [
+      "Una",
+      "Dos",
+      "Tres"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q5",
+    "moduleId": "capture-check",
+    "prompt": "¿Cómo captura el peón?",
+    "options": [
+      "Hacia delante",
+      "En diagonal",
+      "Hacia atrás"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q6",
+    "moduleId": "capture-check",
+    "prompt": "¿Cuál NO es una forma de salir de un jaque?",
+    "options": [
+      "Mover el rey",
+      "Bloquear el ataque",
+      "Ignorar el jaque"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q7",
+    "moduleId": "mate-draw",
+    "prompt": "¿Qué es el jaque mate?",
+    "options": [
+      "El rey en jaque sin salida",
+      "Capturar la dama",
+      "Perder un peón"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q8",
+    "moduleId": "mate-draw",
+    "prompt": "¿Qué es un ahogado?",
+    "options": [
+      "Rey en jaque sin salida",
+      "Sin jugadas legales y sin estar en jaque",
+      "Perder todas las piezas"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q9",
+    "moduleId": "opening",
+    "prompt": "¿Qué conviene controlar al empezar?",
+    "options": [
+      "Los bordes",
+      "El centro",
+      "La esquina"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q10",
+    "moduleId": "opening",
+    "prompt": "¿Para qué sirve el enroque?",
+    "options": [
+      "Poner a salvo al rey y activar la torre",
+      "Capturar la dama",
+      "Ganar un peón"
+    ],
+    "answer": 0
+  }
+]

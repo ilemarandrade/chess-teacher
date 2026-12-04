@@ -1,0 +1,14 @@
+@layer theme, base, components, utilities;
+
+@import "tailwindcss";
+
+@theme static {
+  --color-ink: #1A1512;
+  --color-cream: #F0D9B5;
+  --color-paper: #FFFDF7;
+  --color-tan: #B58863;
+  --color-brown: #3B2416;
+  --shadow-card: 6px 6px 0 #1A1512;
+  --shadow-btn: 5px 5px 0 #B58863;
+  --font-sans: 'Space Grotesk', system-ui, sans-serif;
+}

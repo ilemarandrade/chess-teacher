@@ -1,0 +1,3 @@
+[
+  { "id": "q1", "moduleId": "sample", "prompt": "¿Pregunta?", "options": ["a", "b", "c"], "answer": 1 }
+]
