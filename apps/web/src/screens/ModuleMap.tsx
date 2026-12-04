@@ -40,14 +40,14 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
               <span className="flex items-center justify-between gap-2">
                 <span className="text-lg font-bold text-ink">{m.title}</span>
                 {finished ? (
-                  <Chip tone="solid">{t(lang, 'moduleDone')}</Chip>
+                  <Chip tone="ok">{t(lang, 'moduleDone')}</Chip>
                 ) : locked ? (
-                  <Chip tone="locked">
+                  <Chip tone="lock">
                     <span aria-hidden="true">🔒</span>
                     <span className="sr-only">{t(lang, 'moduleLocked')}</span>
                   </Chip>
                 ) : (
-                  <Chip tone="accent">{t(lang, 'moduleStart')}</Chip>
+                  <Chip tone="now">{t(lang, 'moduleStart')}</Chip>
                 )}
               </span>
               {m.objectives.length > 0 && <span className="text-sm text-ink/80">{m.objectives.join(' · ')}</span>}
@@ -58,7 +58,7 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
           return (
             <li key={m.id}>
               {locked ? (
-                <Card role="group" aria-disabled="true" className={`${CARD} bg-cream/60 border-dashed shadow-none`}>
+                <Card role="group" aria-disabled="true" className={`p-5 ${CARD} bg-cream/60 border-dashed shadow-none`}>
                   {body}
                 </Card>
               ) : (
@@ -71,7 +71,7 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
           )
         })}
       </ol>
-      <Card data-tour="exam-button" className="flex flex-col gap-3">
+      <Card data-tour="exam-button" className="p-5 flex flex-col gap-3">
         <h2 className="m-0 text-xl font-bold text-ink">{t(lang, 'examCardTitle')}</h2>
         <p className="m-0 text-ink">{t(lang, 'examCardText')}</p>
         <div>

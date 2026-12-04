@@ -34,7 +34,7 @@ export function TourScreen({ lang, progress, update, onDone, startMeter }: Props
   }
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-8 font-sans text-ink">
-      <Card as="div">
+      <Card as="div" className="p-5">
         <div className="flex flex-col gap-4">
           <p className="text-sm font-bold">{t(lang, 'tourStepCount', { n: step, total: STEPS })}</p>
           <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold focus:outline-none">{t(lang, `tourStep${step}Title` as StringKey)}</h1>

@@ -143,6 +143,6 @@ describe('App', () => {
   it('locks the language selector while a lesson is open', async () => {
     render(<App store={memoryStore(progress([]))} loadModules={async () => modules} />)
     await userEvent.click((await screen.findAllByRole('button', { name: /Empezar/ }))[0])
-    expect(screen.getByRole('combobox')).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^(Español|English)$/ })).toBeDisabled()
   })
 })

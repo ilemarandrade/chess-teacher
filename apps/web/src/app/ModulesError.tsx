@@ -7,7 +7,7 @@ import { useShell } from './shellContext'
 export function ModulesError() {
   const { lang, reloadModules } = useShell()
   return (
-    <Card as="section" role="alert" className="mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
+    <Card as="section" role="alert" className="p-5 mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
       <p className="font-bold text-ink">{t(lang, 'modulesLoadError')}</p>
       <Button onClick={reloadModules}>{t(lang, 'retry')}</Button>
     </Card>

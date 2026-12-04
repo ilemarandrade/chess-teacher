@@ -40,7 +40,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
 
   if (state.phase === 'idle') {
     return (
-      <Card as="section" className="mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
+      <Card as="section" className="p-5 mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
         <Title>{title}</Title>
         <div className="flex flex-wrap gap-3">
           <Button onClick={call.start}>{t(lang, 'callStart')}</Button>
@@ -55,7 +55,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
   if (state.phase === 'connecting') {
     const steps: StringKey[] = ['connStep1', 'connStep2', 'connStep3']
     return (
-      <Card as="section" aria-label={t(lang, 'connStepsLabel')} className="mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
+      <Card as="section" aria-label={t(lang, 'connStepsLabel')} className="p-5 mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
         <Title>{title}</Title>
         <ol className="flex w-full flex-col gap-2">
           {steps.map((key, i) => {
@@ -116,21 +116,21 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-2">
           <Title>{title}</Title>
-          <Chip tone="solid">{t(lang, 'callLessonOf', { n: state.segment + 1, total: state.segmentCount })}</Chip>
+          <Chip tone="ok">{t(lang, 'callLessonOf', { n: state.segment + 1, total: state.segmentCount })}</Chip>
         </div>
         <p className="font-sans text-lg font-bold tabular-nums text-ink">{t(lang, 'callTimeLeft', { time: formatClock(state.secondsLeft) })}</p>
       </header>
 
       <div className={`grid gap-5 ${showBoard ? 'md:grid-cols-[minmax(0,360px)_1fr]' : ''}`}>
         {showBoard && (
-          <Card className="flex flex-col items-center gap-3">
+          <Card className="p-5 flex flex-col items-center gap-3">
             <Board fen={state.board!.fen} moves={state.board!.moves} applied={state.board!.applied} />
             <p className="font-bold text-ink">{boardLabel(lang, state.board!)}</p>
           </Card>
         )}
 
         <div className="flex flex-col gap-5">
-          <Card as="section" aria-labelledby="call-captions">
+          <Card as="section" aria-labelledby="call-captions" className="p-5">
             <h2 id="call-captions" className="mb-2 text-sm font-bold uppercase tracking-wide text-ink/70">
               {t(lang, 'captionsTutor')}
             </h2>
@@ -140,7 +140,7 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
             </p>
           </Card>
 
-          <Card as="section" aria-labelledby="call-warnings" className="flex flex-col gap-2">
+          <Card as="section" aria-labelledby="call-warnings" className="p-5 flex flex-col gap-2">
             <h2 id="call-warnings" className="text-sm font-bold uppercase tracking-wide text-ink/70">
               {t(lang, 'callWarnings')}
             </h2>

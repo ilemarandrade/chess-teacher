@@ -18,7 +18,7 @@ export function Welcome({ lang, onStart }: { lang: Lang; onStart: (name: string)
       </div>
       <h1 className="text-center text-4xl font-bold sm:text-5xl">{t(lang, 'welcomeTitle')}</h1>
       <p className="text-center text-lg">{t(lang, 'welcomeText')}</p>
-      <Card as="div">
+      <Card as="div" className="p-5">
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {

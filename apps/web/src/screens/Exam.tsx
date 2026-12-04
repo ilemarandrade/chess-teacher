@@ -67,7 +67,7 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
 
   if (!questions) {
     return (
-      <Card as="section" className="mx-4 my-6 max-w-2xl md:mx-auto">
+      <Card as="section" className="p-5 mx-4 my-6 max-w-2xl md:mx-auto">
         {failed === 'load' ? (
           <div role="alert" className="flex flex-col items-start gap-3">
             <p className="font-bold">{t(lang, 'examLoadError')}</p>
@@ -82,7 +82,7 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
 
   if (result) {
     return (
-      <Card as="section" className="mx-4 my-6 flex max-w-2xl flex-col gap-5 md:mx-auto">
+      <Card as="section" className="p-5 mx-4 my-6 flex max-w-2xl flex-col gap-5 md:mx-auto">
         <div className="flex flex-col gap-1">
           <h1 ref={resultHeading} tabIndex={-1} aria-describedby="exam-summary" className="text-6xl font-black text-ink focus:outline-none">
             {result.percent} %
@@ -140,7 +140,7 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
   }
 
   return (
-    <Card as="section" className="mx-4 my-6 flex max-w-2xl flex-col gap-5 md:mx-auto">
+    <Card as="section" className="p-5 mx-4 my-6 flex max-w-2xl flex-col gap-5 md:mx-auto">
       <Segmented
         total={questions.length}
         filled={index}

@@ -1,37 +1,39 @@
-import type { ButtonHTMLAttributes } from 'react'
-import { Link, type LinkProps } from 'react-router'
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 type Variant = 'primary' | 'secondary' | 'danger'
 type Size = 'md' | 'sm'
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 min-h-11 border-[3px] border-ink font-sans font-bold cursor-pointer no-underline ' +
-  'transition-transform active:translate-x-0.5 active:translate-y-0.5 ' +
+  'inline-flex items-center justify-center font-sans cursor-pointer no-underline border-[3px] border-ink ' +
   'focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-tan ' +
-  'disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none'
+  'disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:translate-x-0 disabled:hover:translate-y-0'
 
+// primary = canvas `.btn`, secondary = `.btn.s`, danger = the lesson's hang-up control (`.ctl.end`).
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brown text-cream shadow-btn',
-  secondary: 'bg-paper text-ink shadow-btn',
-  danger: 'bg-ink text-paper shadow-btn',
+  primary:
+    'text-cream bg-ink shadow-[5px_5px_0_#B58863] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_#B58863]',
+  secondary:
+    'text-ink bg-paper shadow-[5px_5px_0_#1A1512] hover:bg-cream hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_#1A1512]',
+  danger: 'text-cream bg-brown shadow-[4px_4px_0_#1A1512] hover:bg-ink',
 }
 
 const SIZES: Record<Size, string> = {
-  md: 'px-5 py-2 text-base',
-  sm: 'px-3 py-1 text-sm',
+  md: 'gap-2.5 min-h-[52px] px-6 py-3 text-[17px] font-bold',
+  sm: 'gap-2.5 min-h-11 px-4 py-2 text-[15px] font-bold',
 }
 
-const classes = (variant: Variant, size: Size, extra?: string) =>
-  [BASE, VARIANTS[variant], SIZES[size], extra].filter(Boolean).join(' ')
-
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }
-
-export function Button({ variant = 'primary', size = 'md', type = 'button', className, ...rest }: ButtonProps) {
-  return <button type={type} className={classes(variant, size, className)} {...rest} />
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant
+  size?: Size
+  icon?: ReactNode // rendered after the label
 }
 
-type LinkButtonProps = LinkProps & { variant?: Variant; size?: Size }
-
-export function LinkButton({ variant = 'primary', size = 'md', className, ...rest }: LinkButtonProps) {
-  return <Link className={classes(variant, size, className)} {...rest} />
+export function Button({ variant = 'primary', size = 'md', type = 'button', className, icon, children, ...rest }: ButtonProps) {
+  const cls = [BASE, VARIANTS[variant], SIZES[size], className].filter(Boolean).join(' ')
+  return (
+    <button type={type} className={cls} {...rest}>
+      {children}
+      {icon}
+    </button>
+  )
 }

@@ -1,17 +1,18 @@
 import type { ReactNode } from 'react'
 
-type Tone = 'solid' | 'accent' | 'locked' | 'plain'
+type Tone = 'ok' | 'now' | 'lock' | 'plain'
 
 const TONES: Record<Tone, string> = {
-  solid: 'bg-ink text-paper',
-  accent: 'bg-tan text-ink',
-  locked: 'bg-cream text-ink/60 border-dashed',
+  ok: 'bg-ink text-cream',
+  now: 'bg-tan text-ink',
+  lock: 'bg-cream text-brown border-dashed',
   plain: 'bg-paper text-ink',
 }
 
-export function Chip({ tone, children }: { tone: Tone; children: ReactNode }) {
+export function Chip({ tone, icon, children }: { tone: Tone; icon?: ReactNode; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center border-2 border-ink px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${TONES[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap border-[3px] border-ink px-2.5 py-1 text-[13px] font-bold ${TONES[tone]}`}>
+      {icon}
       {children}
     </span>
   )

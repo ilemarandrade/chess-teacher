@@ -22,24 +22,24 @@ interface Props {
 type Action = 'retry' | 'next' | undefined
 interface Spec {
   chip: StringKey
-  tone: 'solid' | 'accent' | 'plain'
+  tone: 'ok' | 'now' | 'plain'
   title: StringKey
   body: StringKey
   action?: { kind: Exclude<Action, undefined>; label: StringKey }
 }
 
 const FAILURES: Record<CallFailure, Spec> = {
-  mic: { chip: 'panelChipError', tone: 'solid', title: 'panelMicTitle', body: 'panelMicBody', action: { kind: 'retry', label: 'retryMic' } },
-  connection: { chip: 'panelChipError', tone: 'solid', title: 'panelConnectionTitle', body: 'panelConnectionBody', action: { kind: 'retry', label: 'retry' } },
-  cut: { chip: 'panelChipError', tone: 'solid', title: 'panelCutTitle', body: 'panelCutBody', action: { kind: 'retry', label: 'retry' } },
-  limit_daily: { chip: 'panelChipLimit', tone: 'accent', title: 'panelDailyTitle', body: 'panelDailyBody' },
-  limit_global: { chip: 'panelChipLimit', tone: 'accent', title: 'panelGlobalTitle', body: 'panelGlobalBody' },
-  cooldown: { chip: 'panelChipLimit', tone: 'accent', title: 'panelCooldownTitle', body: 'panelCooldownBody' },
+  mic: { chip: 'panelChipError', tone: 'ok', title: 'panelMicTitle', body: 'panelMicBody', action: { kind: 'retry', label: 'retryMic' } },
+  connection: { chip: 'panelChipError', tone: 'ok', title: 'panelConnectionTitle', body: 'panelConnectionBody', action: { kind: 'retry', label: 'retry' } },
+  cut: { chip: 'panelChipError', tone: 'ok', title: 'panelCutTitle', body: 'panelCutBody', action: { kind: 'retry', label: 'retry' } },
+  limit_daily: { chip: 'panelChipLimit', tone: 'now', title: 'panelDailyTitle', body: 'panelDailyBody' },
+  limit_global: { chip: 'panelChipLimit', tone: 'now', title: 'panelGlobalTitle', body: 'panelGlobalBody' },
+  cooldown: { chip: 'panelChipLimit', tone: 'now', title: 'panelCooldownTitle', body: 'panelCooldownBody' },
 }
 
 const ENDS: Record<CallEnd, Spec> = {
-  finished: { chip: 'panelChipDone', tone: 'accent', title: 'panelFinishedTitle', body: 'panelFinishedBody', action: { kind: 'next', label: 'nextModule' } },
-  off_topic_limit: { chip: 'panelChipEnded', tone: 'solid', title: 'panelOffTopicTitle', body: 'panelOffTopicBody' },
+  finished: { chip: 'panelChipDone', tone: 'now', title: 'panelFinishedTitle', body: 'panelFinishedBody', action: { kind: 'next', label: 'nextModule' } },
+  off_topic_limit: { chip: 'panelChipEnded', tone: 'ok', title: 'panelOffTopicTitle', body: 'panelOffTopicBody' },
   time_limit: { chip: 'panelChipEnded', tone: 'plain', title: 'panelTimeTitle', body: 'panelTimeBody', action: { kind: 'retry', label: 'callAgain' } },
 }
 
@@ -56,7 +56,7 @@ export function CallPanel({ lang, failure, end, strikes, hasNext, moduleNumber, 
   const finished = end === 'finished'
 
   return (
-    <Card as="section" role={finished ? 'status' : 'alert'} className="mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
+    <Card as="section" role={finished ? 'status' : 'alert'} className="p-5 mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
       <Chip tone={spec.tone}>{t(lang, spec.chip)}</Chip>
       <h1 ref={heading} tabIndex={-1} className="font-sans text-2xl font-bold text-ink focus:outline-none">{t(lang, spec.title, { n: moduleNumber })}</h1>
       <p className="text-ink">{t(lang, spec.body)}</p>

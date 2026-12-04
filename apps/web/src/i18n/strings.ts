@@ -2,7 +2,7 @@
 // `{name}` placeholders are filled by t().
 export const STRINGS = {
   es: {
-    appTitle: 'Profesor de ajedrez',
+    appTitle: 'Curso de ajedrez',
     welcomeTitle: 'Bienvenido al curso de ajedrez',
     welcomeText: 'Aprende lo básico en lecciones cortas, habladas.',
     namePlaceholder: 'Escribe tu nombre',
@@ -122,7 +122,7 @@ export const STRINGS = {
     tourStep5Body: 'En la clase verás los subtítulos, el contador de avisos (0/3), el tiempo restante, el botón para silenciarte y el de colgar.',
   },
   en: {
-    appTitle: 'Chess Teacher',
+    appTitle: 'Chess course',
     welcomeTitle: 'Welcome to the chess course',
     welcomeText: 'Learn the basics in short, spoken lessons.',
     namePlaceholder: 'Type your name',
