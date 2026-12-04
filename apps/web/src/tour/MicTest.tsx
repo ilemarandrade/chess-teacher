@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react'
 import type { Lang } from '../api/types'
 import { t } from '../i18n'
 import { Button } from '../ui/Button'
+import { Chip } from '../ui/Chip'
+import { IconCheck } from '../ui/icons'
 import { HEARD_LEVEL, startLevelMeter } from './levelMeter'
 
-const BARS = 10
+// Bar heights (px) copied from Tour.dc.html; they light up left to right with the input level.
+const BAR_HEIGHTS = [10, 18, 28, 40, 52, 44, 36, 48, 30, 22, 14, 10]
+const BARS = BAR_HEIGHTS.length
 const GAIN = 5 // speech RMS is small: stretch it so the bars move visibly
 
 export function MicTest({ lang, startMeter = startLevelMeter }: { lang: Lang; startMeter?: typeof startLevelMeter }) {
@@ -57,29 +61,27 @@ export function MicTest({ lang, startMeter = startLevelMeter }: { lang: Lang; st
 
   const lit = Math.min(BARS, Math.round(level * GAIN * BARS))
   return (
-    <div className="flex flex-col gap-3">
-      <p>{t(lang, 'tourMicPrompt')}</p>
+    <div className="flex flex-wrap items-center gap-4 border-[3px] border-ink bg-cream p-4">
       <div
         role="meter"
         aria-label={t(lang, 'tourMicLevel')}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(Math.min(1, level * GAIN) * 100)}
-        className="flex h-16 items-end gap-1"
+        className="flex h-14 items-center gap-1.5"
       >
-        {Array.from({ length: BARS }, (_, i) => (
-          <span
-            key={i}
-            aria-hidden="true"
-            className={`flex-1 border-[3px] border-ink ${i < lit ? 'bg-brown' : 'bg-paper'}`}
-            // taller towards the right, like a classic level meter
-            style={{ height: `${30 + i * 7}%` }}
-          />
+        {BAR_HEIGHTS.map((h, i) => (
+          <i key={i} aria-hidden="true" className={`block w-3 ${i < lit ? 'bg-ink' : 'bg-tan'}`} style={{ height: h }} />
         ))}
       </div>
-      <p role="status" className="min-h-6 font-bold">
-        {heard ? t(lang, 'tourHeard') : ''}
-      </p>
+      {state === 'running' && <span className="font-bold">{t(lang, 'tourMicActive')}</span>}
+      <span role="status" className="ml-auto">
+        {heard && (
+          <Chip tone="ok" icon={<IconCheck size={14} />}>
+            {t(lang, 'tourHeard')}
+          </Chip>
+        )}
+      </span>
     </div>
   )
 }

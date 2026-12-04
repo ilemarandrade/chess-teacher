@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Progress } from '../store/progress'
@@ -26,6 +26,12 @@ describe('MicTest', () => {
     expect(screen.queryByText('Te escucho')).not.toBeInTheDocument()
     m.emit(0.2)
     expect(screen.getByRole('status')).toHaveTextContent('Te escucho')
+  })
+  it('shows "Micrófono activo" only once the meter is running', async () => {
+    const m = fakeMeter()
+    render(<MicTest lang="es" startMeter={m.startMeter} />)
+    await screen.findByText('Micrófono activo')
+    expect(screen.getByRole('meter')).toBeInTheDocument()
   })
   it('shows the denied message and retries', async () => {
     const startMeter = vi.fn().mockRejectedValueOnce(new Error('denied')).mockResolvedValueOnce({ stop: vi.fn() })
@@ -56,10 +62,10 @@ describe('TourScreen', () => {
   it('walks five steps and the last button finishes', async () => {
     const { update, onDone } = setup()
     expect(screen.getByRole('heading', { name: 'Tu micrófono' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Anterior' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Atrás' })).toBeDisabled()
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(screen.getByRole('heading', { name: 'Prueba tu micrófono' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Anterior' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Atrás' }))
     expect(screen.getByRole('heading', { name: 'Tu micrófono' })).toBeInTheDocument()
     for (let i = 0; i < 4; i++) await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(screen.getByRole('heading', { name: 'Controles de la llamada' })).toBeInTheDocument()
@@ -67,6 +73,23 @@ describe('TourScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Terminar' }))
     expect(update).toHaveBeenCalledWith({ ...progress, tourSeen: true })
     expect(onDone).toHaveBeenCalledTimes(1)
+  })
+  it('lists the five named steps and marks the current one', async () => {
+    setup()
+    const list = screen.getByRole('list', { name: 'Pasos' })
+    const items = within(list).getAllByRole('listitem')
+    expect(items.map((i) => i.textContent)).toEqual(['1. Micrófono', '2. Prueba del micrófono', '3. Tablero', '4. Progreso', '5. Controles'])
+    expect(items[0]).toHaveAttribute('aria-current', 'step')
+    expect(list.querySelectorAll('[aria-current="step"]')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(within(list).getAllByRole('listitem')[1]).toHaveAttribute('aria-current', 'step')
+    expect(items[0]).not.toHaveAttribute('aria-current')
+  })
+  it('shows "Paso N de 5" and updates it on Siguiente', async () => {
+    setup()
+    expect(screen.getByText('Paso 1 de 5')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByText('Paso 2 de 5')).toBeInTheDocument()
   })
   it('moves focus to the step heading when the step changes, not on mount', async () => {
     setup()
@@ -76,7 +99,7 @@ describe('TourScreen', () => {
   })
   it('skip marks the tour as seen', async () => {
     const { update, onDone } = setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Omitir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Saltar tour' }))
     expect(update).toHaveBeenCalledWith({ ...progress, tourSeen: true })
     expect(onDone).toHaveBeenCalledTimes(1)
   })

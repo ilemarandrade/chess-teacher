@@ -93,7 +93,7 @@ describe('router', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Comenzar' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/tour'))
     expect(router.state.historyAction).toBe('REPLACE') // `/` is not kept in history
-    await userEvent.click(screen.getByRole('button', { name: 'Omitir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Saltar tour' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/modulos'))
     expect((saved as Progress | null)?.tourSeen).toBe(true)
   })
