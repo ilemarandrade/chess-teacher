@@ -57,7 +57,7 @@ describe('CallScreen', () => {
     expect(screen.getByText(/^Módulo 2/)).toHaveTextContent('Módulo 2 · El tablero')
     expect(screen.getByText('Lección 2 de 3')).toBeInTheDocument()
     expect(screen.getByText(/12:40/)).toHaveTextContent('Quedan 12:40 min')
-    await userEvent.click(screen.getByRole('button', { name: 'Volver a módulos' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Módulos' }))
     expect(onExit).toHaveBeenCalledTimes(1)
   })
 
@@ -82,7 +82,9 @@ describe('CallScreen', () => {
     expect(screen.getByText(/^Módulo 2/)).toHaveTextContent('Módulo 2 · El tablero')
     expect(screen.queryByText(/Lección \d/)).toBeNull()
     expect(screen.queryByText(/Quedan/)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Volver a módulos' })).toBeInTheDocument()
+    // accessible name is the visible text (WCAG 2.5.3), no divergent aria-label
+    const back = screen.getByRole('button', { name: 'Módulos' })
+    expect(back).not.toHaveAttribute('aria-label')
   })
 
   it('the captions eyebrow names the current speaker', () => {

@@ -130,7 +130,7 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
       <div className="flex flex-col gap-[22px]">
         <Top chip={<Chip tone={result.passed ? 'ok' : 'now'}>{t(lang, result.passed ? 'examChipPassed' : 'examChipFailed')}</Chip>} lang={lang} />
         <h1 ref={resultHeading} tabIndex={-1} aria-describedby="exam-summary" className="m-0 text-[28px] font-bold leading-[1.15] focus:outline-none md:text-4xl">
-          {t(lang, result.passed ? 'examPassed' : 'examFailedTitle', { percent: PASS_PERCENT })}
+          {t(lang, result.passed ? 'examPassedTitle' : 'examFailedTitle', { percent: PASS_PERCENT })}
         </h1>
         <div className="flex flex-col gap-[18px]">
           <div id="exam-summary" className="flex flex-wrap items-baseline gap-3.5">
@@ -139,7 +139,7 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
           </div>
           <div>
             <h2 className="m-0 mb-2.5 text-[13px] font-bold uppercase tracking-[0.08em]">{t(lang, 'examAnswers')}</h2>
-            <ul className="m-0 grid list-none grid-cols-10 gap-1.5 p-0">
+            <ul className="m-0 grid list-none gap-1.5 p-0" style={{ gridTemplateColumns: `repeat(${Math.min(result.results.length, 10)}, minmax(0, 1fr))` }}>
               {result.results.map((r, i) => {
                 const label = t(lang, r.correct ? 'examAnswerCorrect' : 'examAnswerIncorrect')
                 return (
@@ -163,7 +163,7 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
           </div>
         </div>
         <p className="m-0 text-lg font-medium leading-[1.4] md:text-xl">
-          {t(lang, result.passed ? 'examPassedBody' : 'examFailed')}
+          {t(lang, result.passed ? 'examPassedBody' : 'examFailedBody')}
         </p>
         {actions()}
       </div>,
@@ -184,12 +184,12 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
         </div>
         <Segmented total={total} filled={index} current={index} label={t(lang, 'examQuestionOf', { n: index + 1, total })} />
         <fieldset className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-          <legend className="mb-4 mt-1.5 p-0 text-2xl font-bold leading-[1.2] md:text-[32px]">{q.prompt}</legend>
+          <legend className="mb-4 [overflow-wrap:anywhere] mt-1.5 p-0 text-2xl font-bold leading-[1.2] md:text-[32px]">{q.prompt}</legend>
           {q.options.map((option, i) => (
             <label
               key={option}
               data-letter={String.fromCharCode(65 + i)}
-              className="flex min-h-16 w-full cursor-pointer items-center gap-4 border-[3px] border-ink bg-paper px-4 py-3 text-lg font-medium text-ink shadow-[4px_4px_0_#1A1512] before:flex before:size-9 before:flex-none before:items-center before:justify-center before:border-[3px] before:border-ink before:bg-cream before:text-base before:font-bold before:text-ink before:content-[attr(data-letter)] hover:bg-cream has-[:checked]:bg-ink has-[:checked]:text-cream has-[:checked]:shadow-[4px_4px_0_#B58863] has-[:checked]:before:bg-cream has-[:checked]:before:text-ink has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tan"
+              className="flex min-h-16 w-full min-w-0 cursor-pointer [overflow-wrap:anywhere] items-center gap-4 border-[3px] border-ink bg-paper px-4 py-3 text-lg font-medium text-ink shadow-[4px_4px_0_#1A1512] before:flex before:size-9 before:flex-none before:items-center before:justify-center before:border-[3px] before:border-ink before:bg-cream before:text-base before:font-bold before:text-ink before:content-[attr(data-letter)] hover:bg-cream has-[:checked]:bg-ink has-[:checked]:text-cream has-[:checked]:shadow-[4px_4px_0_#B58863] has-[:checked]:before:bg-cream has-[:checked]:before:text-ink has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tan"
             >
               <input
                 type="radio"
@@ -213,7 +213,7 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
             {t(lang, 'examReadAloud')}
           </label>
           {last ? (
-            <Button className="ml-auto" icon={<IconArrowRight size={20} />} disabled={chosen === undefined || submitting} onClick={submit}>{t(lang, 'submit')}</Button>
+            <Button className="ml-auto" disabled={chosen === undefined || submitting} onClick={submit}>{t(lang, 'submit')}</Button>
           ) : (
             <Button className="ml-auto" icon={<IconArrowRight size={20} />} disabled={chosen === undefined} onClick={() => setIndex(index + 1)}>{t(lang, 'next')}</Button>
           )}

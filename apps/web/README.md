@@ -51,3 +51,5 @@ Defined in `src/app/router.tsx` (`createBrowserRouter`). `AppShell` owns progres
 - Resume at the saved segment ("En curso" state on the module map).
 - Text mode (typing instead of speaking).
 - Update the canvas/design copy for the call panels.
+
+Canvas reference boards (the design source of truth for each screen) live in `docs/superpowers/specs/canvas/`.

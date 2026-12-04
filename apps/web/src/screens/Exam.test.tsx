@@ -137,7 +137,9 @@ describe('Exam screen', () => {
       await userEvent.click((await screen.findAllByLabelText('x'))[0])
       await userEvent.click(screen.getByRole('button', { name: i === 9 ? 'Enviar respuestas' : 'Siguiente' }))
     }
-    expect(await screen.findByRole('heading', { level: 1, name: '¡Aprobaste!' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '¡Aprobaste la prueba!' })).toBeInTheDocument()
+    expect(screen.getByText('Completaste el curso. Puedes repasar cualquier módulo cuando quieras.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enviar respuestas' })).not.toBeInTheDocument()
     expect(screen.getByText('80 %')).toBeInTheDocument()
     expect(screen.getByText('Prueba final')).toBeInTheDocument()
     expect(screen.getByText('Aprobado')).toBeInTheDocument()
@@ -163,9 +165,13 @@ describe('Exam screen', () => {
     await userEvent.click(await screen.findByLabelText('b1'))
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     await userEvent.click(await screen.findByLabelText('c1'))
+    expect(screen.getByRole('button', { name: 'Enviar respuestas' }).querySelector('svg')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Enviar respuestas' }))
     expect(await screen.findByText('No aprobado')).toBeInTheDocument()
     expect(screen.getByText('Todavía no llegas al 70 %')).toBeInTheDocument()
+    expect(screen.getByText('Repasa los módulos y vuelve a intentarlo cuando estés listo.')).toBeInTheDocument()
+    expect(screen.queryByText(/Aún no aprobaste/)).not.toBeInTheDocument()
+    expect(screen.getAllByTestId('answer-cell')[0].parentElement).toHaveStyle({ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' })
   })
 
   it('shows the canvas header: eyebrow with the question counter above the question', async () => {

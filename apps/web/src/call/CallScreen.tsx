@@ -50,14 +50,13 @@ function ShellBar({ lang, title, moduleNumber, onExit, clock }: { lang: Lang; ti
       <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-2 px-3.5 py-2.5 md:gap-3 md:px-7 md:py-3">
         <button
           type="button"
-          aria-label={t(lang, 'lessonBackToModules')}
           onClick={onExit}
           className={`inline-flex min-h-11 cursor-pointer items-center gap-2 border-[3px] border-ink bg-paper px-3.5 py-2 font-sans text-sm font-medium text-ink shadow-[3px_3px_0_#1A1512] hover:bg-cream max-md:w-11 max-md:justify-center max-md:px-0 ${FOCUS}`}
         >
           <IconArrowLeft />
-          <span className="max-md:hidden">{t(lang, 'modulesBar')}</span>
+          <span className="max-md:sr-only">{t(lang, 'modulesBar')}</span>
         </button>
-        <p className="flex-1 font-sans text-[15px] font-bold leading-[1.15] text-ink md:flex-none md:text-lg">
+        <p className="min-w-0 flex-1 [overflow-wrap:anywhere] font-sans text-[15px] font-bold leading-[1.15] text-ink md:flex-none md:text-lg">
           {t(lang, 'lessonModuleShort', { n: moduleNumber })}
           <span className="max-md:hidden"> · </span>
           <span className="block text-[13px] font-medium md:inline md:text-lg md:font-bold">{title}</span>
