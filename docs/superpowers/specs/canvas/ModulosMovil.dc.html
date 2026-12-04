@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Módulos en móvil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;color:#1A1512}
+button,input{font-family:inherit}
+h1,h2,h3,h4,p{margin:0}
+.root{background:#F0D9B5;color:#1A1512}
+.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 28px;background:#FFFDF7;border-bottom:3px solid #1A1512}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}
+.mk{width:38px;height:38px;background:#1A1512;color:#F0D9B5;display:flex;align-items:center;justify-content:center;font-size:26px;line-height:1}
+.sp{flex:1}
+.hb{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;font-size:14px;font-weight:500;color:#1A1512;background:#FFFDF7;border:3px solid #1A1512;box-shadow:3px 3px 0 #1A1512;cursor:pointer;text-decoration:none}
+.hb:hover{background:#F0D9B5}
+.ic{width:44px;padding:0;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 24px;font-size:17px;font-weight:700;color:#F0D9B5;background:#1A1512;border:3px solid #1A1512;box-shadow:5px 5px 0 #B58863;cursor:pointer;text-decoration:none}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 #B58863}
+.btn.s{color:#1A1512;background:#FFFDF7;box-shadow:5px 5px 0 #1A1512}
+.btn.s:hover{background:#F0D9B5;box-shadow:7px 7px 0 #1A1512}
+.btn.sm{min-height:44px;padding:8px 16px;font-size:15px}
+.card{background:#FFFDF7;border:3px solid #1A1512;box-shadow:6px 6px 0 #1A1512}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;font-size:13px;font-weight:700;border:3px solid #1A1512;white-space:nowrap}
+.c-ok{background:#1A1512;color:#F0D9B5}
+.c-now{background:#B58863;color:#1A1512}
+.c-lock{background:#F0D9B5;color:#3B2416;border-style:dashed}
+.c-w{background:#FFFDF7;color:#1A1512}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.bd{position:relative;border:3px solid #1A1512;background:conic-gradient(#B58863 25%,#F0D9B5 0 50%,#B58863 0 75%,#F0D9B5 0) 0 0/25% 25%}
+.pc{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+.pc span{display:flex;align-items:center;justify-content:center;line-height:1}
+.pw{color:#FFFDF7;-webkit-text-stroke:1.5px #1A1512}
+.pk{color:#1A1512}
+.hl{box-shadow:inset 0 0 0 4px #1A1512}
+.mc{display:flex;flex-direction:column;gap:12px;padding:20px;width:100%;text-align:left;color:#1A1512;background:#FFFDF7;border:3px solid #1A1512;box-shadow:6px 6px 0 #1A1512;text-decoration:none;font-size:inherit}
+a.mc:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 #1A1512}
+.mc.now{background:#B58863}
+.mc.lk{position:relative;background:#F0D9B5;color:#3B2416;border:3px dashed #3B2416;box-shadow:none;cursor:not-allowed}
+.num{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;border:3px solid #1A1512;background:#FFFDF7;flex:none}
+.mc.done .num{background:#1A1512;color:#F0D9B5}
+.mc.now .num{background:#1A1512;color:#F0D9B5}
+.mc.lk .num{background:#F0D9B5;border:3px dashed #3B2416;color:#3B2416}
+.tip{display:none;position:absolute;top:calc(100% + 14px);left:16px;right:16px;z-index:5;background:#1A1512;color:#FFFDF7;padding:10px 14px;font-size:14px;font-weight:500;line-height:1.35;border:3px solid #1A1512;box-shadow:4px 4px 0 #B58863;text-align:left}
+.tip:before{content:"";position:absolute;top:-11px;left:22px;border:8px solid transparent;border-top:0;border-bottom-color:#1A1512}
+.lk:hover .tip,.lk:focus-visible .tip,.lk.open .tip{display:block}
+.seg{display:flex;gap:6px}
+.seg i{flex:1;height:14px;border:3px solid #1A1512;background:#FFFDF7}
+.seg i.f{background:#1A1512}
+.seg i.n{background:#B58863}
+.stt{display:flex;flex-wrap:wrap;gap:8px}
+.stt span{padding:6px 12px;font-size:14px;font-weight:700;border:3px solid #1A1512;background:#FFFDF7;color:#3B2416}
+.stt span.on{background:#1A1512;color:#F0D9B5}
+.vb{display:flex;align-items:center;gap:5px;height:44px}
+.vb i{display:block;width:8px;background:#1A1512}
+.fld{width:100%;min-height:52px;padding:12px 14px;font-size:17px;color:#1A1512;background:#FFFDF7;border:3px solid #1A1512}
+.fld:focus{outline:none;box-shadow:5px 5px 0 #B58863}
+.sub{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 28px;border-bottom:3px solid #1A1512;background:#F0D9B5}
+.opt{display:flex;align-items:center;gap:16px;width:100%;min-height:64px;padding:12px 16px;text-align:left;font-size:18px;font-weight:500;color:#1A1512;background:#FFFDF7;border:3px solid #1A1512;box-shadow:4px 4px 0 #1A1512;cursor:pointer}
+.opt:hover{background:#F0D9B5}
+.opt b{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:3px solid #1A1512;font-size:16px;flex:none;background:#F0D9B5}
+.opt.sel{background:#1A1512;color:#F0D9B5;box-shadow:4px 4px 0 #B58863}
+.opt.sel b{background:#F0D9B5;color:#1A1512}
+.ctl{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:10px 18px;font-size:16px;font-weight:700;color:#1A1512;background:#FFFDF7;border:3px solid #1A1512;box-shadow:4px 4px 0 #1A1512;cursor:pointer}
+.ctl:hover{background:#F0D9B5}
+.ctl.end{color:#F0D9B5;background:#3B2416;box-shadow:4px 4px 0 #1A1512}
+.ctl.end:hover{background:#1A1512}
+.sw{height:84px;border:3px solid #1A1512}
+.mc{padding:14px;gap:8px;box-shadow:4px 4px 0 #1A1512}.mc.lk{box-shadow:none}.num{width:38px;height:38px}</style>
+</helmet>
+<div class="root" style="width:390px;height:844px;overflow:hidden;display:flex;flex-direction:column"><header class="hd" style="padding:10px 14px"><div class="logo" style="font-size:17px"><span class="mk" style="width:34px;height:34px;font-size:22px">&#9822;&#xFE0E;</span></div><div class="sp"></div><button class="hb ic" aria-label="Idioma: español"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></button><button class="hb ic" aria-label="Ayuda"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><line x1="12" y1="17" x2="12" y2="17.01"/></svg></button></header><main style="padding:18px 16px;display:flex;flex-direction:column;gap:16px;overflow:hidden"><div><div style="font-size:15px;font-weight:500">Hola</div><h1 style="font-size:34px;line-height:1.05">Ilemar</h1></div><div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:4px 4px 0 #1A1512"><div style="display:flex;justify-content:space-between;font-size:14px"><b>Tu progreso</b><span>2 de 5 módulos</span></div><div class="seg"><i class="f"></i><i class="f"></i><i class="n"></i><i></i><i></i></div></div><div style="display:flex;flex-direction:column;gap:14px"><div style="position:relative"><a class="mc done" href="Leccion.dc.html"><div style="display:flex;align-items:center;gap:12px"><span class="num"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><polyline points="20 6 9 17 4 12"/></svg></span><div class="sp"></div><span class="chip c-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><polyline points="20 6 9 17 4 12"/></svg> Completado</span></div><h3 style="font-size:21px;line-height:1.2">El tablero y las piezas</h3><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:500"><span>3 lecciones</span><span style="font-weight:700">Repasar</span></div></a></div><div style="position:relative"><a class="mc done" href="Leccion.dc.html"><div style="display:flex;align-items:center;gap:12px"><span class="num"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><polyline points="20 6 9 17 4 12"/></svg></span><div class="sp"></div><span class="chip c-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><polyline points="20 6 9 17 4 12"/></svg> Completado</span></div><h3 style="font-size:21px;line-height:1.2">Cómo se mueven las piezas</h3><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:500"><span>4 lecciones</span><span style="font-weight:700">Repasar</span></div></a></div><div style="position:relative"><a class="mc now" href="Leccion.dc.html"><div style="display:flex;align-items:center;gap:12px"><span class="num">3</span><div class="sp"></div><span class="chip c-now">En curso</span></div><h3 style="font-size:21px;line-height:1.2">Captura y jaque</h3><div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:500"><span>3 lecciones · 2 de 3 vistas</span><span style="display:inline-flex;gap:6px;font-weight:700">Continuar <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span></div></a></div><div style="position:relative"><button class="mc lk open" aria-disabled="true"><div style="display:flex;align-items:center;gap:12px"><span class="num"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div class="sp"></div><span class="chip c-lock"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Bloqueado</span></div><h3 style="font-size:21px;line-height:1.2">Jaque mate y tablas</h3><div style="font-size:14px;font-weight:500">3 lecciones</div><span class="tip" role="tooltip">Completa el módulo 3 para desbloquear este módulo.</span></button></div><div style="position:relative"><button class="mc lk" aria-disabled="true"><div style="display:flex;align-items:center;gap:12px"><span class="num"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div class="sp"></div><span class="chip c-lock"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Bloqueado</span></div><h3 style="font-size:21px;line-height:1.2">Principios de apertura</h3><div style="font-size:14px;font-weight:500">3 lecciones</div><span class="tip" role="tooltip">Completa el módulo 4 antes de entrar a este.</span></button></div><div style="position:relative"><button class="mc lk" aria-disabled="true"><div style="display:flex;align-items:center;gap:12px"><span class="num"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div class="sp"></div><span class="chip c-lock"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Bloqueada</span></div><h3 style="font-size:21px">Prueba final</h3><div style="font-size:14px;font-weight:500">10 preguntas</div><span class="tip" role="tooltip">Termina los 5 módulos para hacer la prueba.</span></button></div></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
