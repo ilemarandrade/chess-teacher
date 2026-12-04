@@ -160,6 +160,20 @@ describe('CallScreen', () => {
     expect(items[2]).not.toHaveAttribute('aria-current')
   })
 
+  it('connecting shows the canvas eyebrow chip, the title and numbered steps', () => {
+    show(makeCall({ phase: 'connecting', step: 2 }))
+    const heading = screen.getByRole('heading', { name: 'Preparando tu llamada' })
+    expect(heading.previousElementSibling).toHaveTextContent('Conectando')
+    const items = screen.getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('1Listo: Permiso del micrófono')
+    expect(items[1]).toHaveTextContent('2Conectando')
+    expect(items[2]).toHaveTextContent('3Esperando al tutor')
+    expect(items[1].className).toContain('font-bold')
+    expect(items[2].firstElementChild?.className).toContain('border-dashed')
+    expect(items[1].firstElementChild?.className).toContain('bg-tan')
+    expect(document.querySelector('main main')).toBeNull()
+  })
+
   it('connecting: a finished step has a visually hidden "Listo" text', () => {
     show(makeCall({ phase: 'connecting', step: 3 }))
     const items = screen.getAllByRole('listitem')

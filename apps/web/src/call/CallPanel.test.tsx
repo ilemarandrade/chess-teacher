@@ -89,6 +89,25 @@ describe('CallPanel', () => {
     expect(buttons()).toEqual(['Volver al mapa'])
   })
 
+  it.each([
+    [{ failure: 'mic' }, 'Error', 'bg-tan'],
+    [{ failure: 'limit_daily' }, 'Límite', 'border-dashed'],
+    [{ end: 'off_topic_limit' }, 'Terminó', 'bg-tan'],
+    [{ end: 'time_limit' }, 'Terminó', 'bg-tan'],
+    [{ end: 'finished' }, 'Listo', 'bg-ink'],
+  ] as const)('%j renders its chip %s with the canvas tone %s above the title', (over, chip, cls) => {
+    show({ ...over })
+    const el = screen.getByText(chip)
+    expect(el.className).toContain(cls)
+    expect(el.parentElement?.nextElementSibling?.tagName).toBe('H1')
+  })
+
+  it('shows the strikes note in a note box and a 44px+ button row', () => {
+    show({ end: 'off_topic_limit', strikes: 3 })
+    expect(screen.getByText('Avisos usados: 3 de 3').className).toContain('bg-cream')
+    expect(screen.getByRole('button', { name: 'Volver al mapa' }).parentElement?.className).toContain('mt-auto')
+  })
+
   it('renders in English', () => {
     render(<CallPanel lang="en" strikes={0} hasNext moduleNumber={1} failure="connection" onRetry={vi.fn()} onBack={vi.fn()} onNext={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()

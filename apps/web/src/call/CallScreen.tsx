@@ -33,8 +33,6 @@ function boardLabel(lang: Lang, board: NonNullable<CallState['board']>) {
   return label.kind === 'start' ? t(lang, 'boardStart') : t(lang, 'boardMove', { n: label.n, total: label.total, san: label.san })
 }
 
-const Title = ({ children }: { children: string }) => <h1 className="font-sans text-2xl font-bold text-ink">{children}</h1>
-
 const FOCUS = 'focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-tan'
 const KNIGHT = '\u265E\uFE0E'
 const EYEBROW = 'font-bold uppercase tracking-[.08em]'
@@ -183,20 +181,23 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
     return (
       <Shell>
         {bar}
-          <Card as="section" aria-label={t(lang, 'connStepsLabel')} className="p-5 mx-4 my-6 flex max-w-md flex-col items-start gap-4 md:mx-auto">
-            <Title>{title}</Title>
-            <ol className="flex w-full flex-col gap-2">
+        <div className="mx-auto flex w-full max-w-[1280px] justify-center px-6 py-10 max-md:px-3.5 max-md:py-6">
+          <Card as="section" aria-label={t(lang, 'connStepsLabel')} className="flex w-full max-w-[680px] flex-col gap-[18px] p-9 max-md:p-5">
+            <div>
+              <Chip tone="now">{t(lang, 'connChip')}</Chip>
+            </div>
+            <h1 className="font-sans text-[30px] font-bold leading-[1.2] text-ink">{t(lang, 'connTitle')}</h1>
+            <ol className="flex flex-col gap-3.5">
               {steps.map((key, i) => {
                 const n = i + 1
                 const current = n === state.step
                 const done = n < state.step
+                const box = done ? 'border-solid bg-ink text-cream' : current ? 'border-solid bg-tan text-ink' : 'border-dashed bg-cream text-brown'
                 return (
-                  <li
-                    key={key}
-                    aria-current={current ? 'step' : undefined}
-                    className={`flex min-h-11 items-center gap-3 border-[3px] border-ink px-3 py-2 font-bold ${current ? 'bg-tan text-ink' : done ? 'bg-paper text-ink' : 'bg-cream text-ink/60'}`}
-                  >
-                    <span aria-hidden="true">{done ? '✓' : n}</span>
+                  <li key={key} aria-current={current ? 'step' : undefined} className={`flex min-h-11 items-center gap-3.5 text-[19px] text-ink ${current ? 'font-bold' : 'font-medium'}`}>
+                    <span aria-hidden="true" className={`flex size-10 flex-none items-center justify-center border-[3px] border-ink text-lg font-bold ${box}`}>
+                      {n}
+                    </span>
                     {done && <span className="sr-only">{t(lang, 'connDone')}: </span>}
                     {t(lang, key)}
                   </li>
@@ -206,16 +207,20 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
             <p role="status" className="sr-only">
               {t(lang, steps[Math.min(Math.max(state.step, 1), steps.length) - 1])}
             </p>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                call.hangUp()
-                onExit()
-              }}
-            >
-              {t(lang, 'cancel')}
-            </Button>
+            <div className="mt-auto pt-2">
+              <Button
+                variant="secondary"
+                className="max-md:w-full"
+                onClick={() => {
+                  call.hangUp()
+                  onExit()
+                }}
+              >
+                {t(lang, 'cancel')}
+              </Button>
+            </div>
           </Card>
+        </div>
       </Shell>
     )
   }
@@ -225,17 +230,17 @@ export function CallScreen({ lang, title, call, moduleNumber, hasNext, onNext, o
     return (
       <Shell>
         {bar}
-          <CallPanel
-            lang={lang}
-            failure={state.failure}
-            end={state.endReason}
-            strikes={state.strikes}
-            hasNext={hasNext}
-            moduleNumber={moduleNumber}
-            onRetry={call.start}
-            onBack={onExit}
-            onNext={onNext}
-          />
+        <CallPanel
+          lang={lang}
+          failure={state.failure}
+          end={state.endReason}
+          strikes={state.strikes}
+          hasNext={hasNext}
+          moduleNumber={moduleNumber}
+          onRetry={call.start}
+          onBack={onExit}
+          onNext={onNext}
+        />
       </Shell>
     )
   }
