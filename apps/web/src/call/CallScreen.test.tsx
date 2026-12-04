@@ -240,7 +240,7 @@ describe('CallScreen', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(call.start).toHaveBeenCalledTimes(1)
-    await userEvent.click(screen.getByRole('button', { name: 'Volver a módulos' }))
+    await userEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Volver a módulos' }))
     expect(onExit).toHaveBeenCalledTimes(1)
   })
 
