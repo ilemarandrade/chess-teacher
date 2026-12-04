@@ -65,7 +65,7 @@ describe('Exam screen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     await userEvent.click(await screen.findByLabelText('c1'))
     await userEvent.click(screen.getByRole('button', { name: 'Enviar respuestas' }))
-    const heading = await screen.findByRole('heading', { level: 1, name: '67 %' })
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Todavía no llegas al 70 %' })
     expect(heading).toHaveFocus()
     expect(heading).toHaveAccessibleDescription(/2 de 3 correctas/)
   })
@@ -124,30 +124,77 @@ describe('Exam screen', () => {
     expect(screen.getByLabelText('a2').closest('label')).toHaveAttribute('data-letter', 'B')
   })
 
-  it('shows the big percent, correct-of-total, verdict and one grid cell per result', async () => {
+  it('shows the big percent, correct-of-total, verdict, pass note and one labelled grid cell per result', async () => {
     const graded: GradeResult = {
-      correct: 2, total: 3, percent: 67, passed: false,
-      results: [{ id: 'q1', correct: true }, { id: 'q2', correct: false }, { id: 'q3', correct: true }],
+      correct: 8, total: 10, percent: 80, passed: true,
+      results: Array.from({ length: 10 }, (_, i) => ({ id: `q${i}`, correct: i < 8 })),
     }
-    const grade = vi.fn(async () => graded)
+    const ten: ExamQuestionPublic[] = Array.from({ length: 10 }, (_, i) => ({ id: `q${i}`, moduleId: 'board', prompt: `P${i}`, options: ['x', 'y'] }))
     const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), voices: () => [], setVoice: vi.fn(), onVoicesChanged: vi.fn(), isSupported: () => false }
     const onDone = vi.fn()
-    render(<Exam lang="es" name="Ana" progress={progress} onProgress={vi.fn()} onDone={onDone} voice={voice} loadExam={async () => questions} grade={grade} />)
+    render(<Exam lang="es" name="Ana" progress={progress} onProgress={vi.fn()} onDone={onDone} voice={voice} loadExam={async () => ten} grade={async () => graded} />)
+    for (let i = 0; i < 10; i++) {
+      await userEvent.click((await screen.findAllByLabelText('x'))[0])
+      await userEvent.click(screen.getByRole('button', { name: i === 9 ? 'Enviar respuestas' : 'Siguiente' }))
+    }
+    expect(await screen.findByRole('heading', { level: 1, name: '¡Aprobaste!' })).toBeInTheDocument()
+    expect(screen.getByText('80 %')).toBeInTheDocument()
+    expect(screen.getByText('Prueba final')).toBeInTheDocument()
+    expect(screen.getByText('Aprobado')).toBeInTheDocument()
+    expect(screen.getByText('8 de 10 correctas')).toBeInTheDocument()
+    expect(screen.getByText('Tus respuestas')).toBeInTheDocument()
+    expect(screen.getByText('Oscuro: correcta · Punteado: incorrecta · Para aprobar necesitas 70 %')).toBeInTheDocument()
+    const cells = screen.getAllByTestId('answer-cell')
+    expect(cells).toHaveLength(10)
+    expect(cells[0]).toHaveAccessibleName('1: correcta')
+    expect(cells[9]).toHaveAccessibleName('10: incorrecta')
+    expect(cells.map((c) => c.getAttribute('data-correct')).filter((v) => v === 'true')).toHaveLength(8)
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a módulos' }))
+    expect(onDone).toHaveBeenCalled()
+  })
+
+  it('shows the not-passed chip and title', async () => {
+    const failed: GradeResult = { correct: 1, total: 3, percent: 33, passed: false, results: [{ id: 'q1', correct: true }, { id: 'q2', correct: false }, { id: 'q3', correct: false }] }
+    const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), voices: () => [], setVoice: vi.fn(), onVoicesChanged: vi.fn(), isSupported: () => false }
+    render(<Exam lang="es" name="Ana" progress={progress} onProgress={vi.fn()} onDone={vi.fn()} voice={voice} loadExam={async () => questions} grade={async () => failed} />)
     await userEvent.click(await screen.findByLabelText('a1'))
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     await userEvent.click(await screen.findByLabelText('b1'))
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     await userEvent.click(await screen.findByLabelText('c1'))
     await userEvent.click(screen.getByRole('button', { name: 'Enviar respuestas' }))
-    expect(await screen.findByText('67 %')).toBeInTheDocument()
-    expect(screen.getByText('2 de 3 correctas')).toBeInTheDocument()
-    expect(screen.getByText(/Aún no aprobaste/)).toBeInTheDocument()
-    expect(screen.getByText('Tus respuestas')).toBeInTheDocument()
-    expect(screen.getByText('Oscuro: correcta · Punteado: incorrecta')).toBeInTheDocument()
-    const cells = screen.getAllByTestId('answer-cell')
-    expect(cells.map((c) => c.getAttribute('data-correct'))).toEqual(['true', 'false', 'true'])
-    await userEvent.click(screen.getByRole('button', { name: 'Volver al mapa' }))
-    expect(onDone).toHaveBeenCalled()
+    expect(await screen.findByText('No aprobado')).toBeInTheDocument()
+    expect(screen.getByText('Todavía no llegas al 70 %')).toBeInTheDocument()
+  })
+
+  it('shows the canvas header: eyebrow with the question counter above the question', async () => {
+    setup()
+    await screen.findByText('Pregunta uno')
+    expect(screen.getByText('Prueba final')).toBeInTheDocument()
+    const counter = screen.getByText('Pregunta 1 de 3')
+    expect(counter.compareDocumentPosition(screen.getByText('Pregunta uno')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('marks the chosen option as checked', async () => {
+    setup()
+    await userEvent.click(await screen.findByLabelText('a2'))
+    expect(screen.getByLabelText('a2')).toBeChecked()
+    expect(screen.getByLabelText('a1')).not.toBeChecked()
+  })
+
+  it('reads aloud by default and stops speaking when the checkbox is unchecked', async () => {
+    const { voice } = setup()
+    const box = await screen.findByRole('checkbox', { name: 'Leer preguntas en voz alta' })
+    expect(box).toBeChecked()
+    await waitFor(() => expect(voice.speak).toHaveBeenCalled())
+    await userEvent.click(box)
+    expect(box).not.toBeChecked()
+    vi.mocked(voice.speak).mockClear()
+    await userEvent.click(screen.getByLabelText('a1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await screen.findByText('Pregunta dos')
+    expect(voice.speak).not.toHaveBeenCalled()
   })
 
   it('shows the grade error copy and resubmits the same answers', async () => {
@@ -161,6 +208,8 @@ describe('Exam screen', () => {
     await userEvent.click(await screen.findByLabelText('c3'))
     await userEvent.click(screen.getByRole('button', { name: 'Enviar respuestas' }))
     expect(await screen.findByText('No pudimos calificar tu prueba')).toBeInTheDocument()
+    expect(screen.getByText('Error')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Volver a módulos' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     await waitFor(() => expect(grade).toHaveBeenCalledTimes(2))
     expect(grade).toHaveBeenLastCalledWith('es', [1, 0, 2])
@@ -171,6 +220,7 @@ describe('Exam screen', () => {
     const voice: VoiceOutput = { speak: vi.fn(), stop: vi.fn(), onIdle: vi.fn(), voices: () => [], setVoice: vi.fn(), onVoicesChanged: vi.fn(), isSupported: () => false }
     render(<Exam lang="es" name="Ana" progress={progress} onProgress={vi.fn()} onDone={vi.fn()} voice={voice} loadExam={loadExam} grade={vi.fn()} />)
     expect(await screen.findByText('No pudimos cargar la prueba')).toBeInTheDocument()
+    expect(screen.getByText('Revisa tu conexión y vuelve a intentarlo.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByText('Pregunta uno')).toBeInTheDocument()
     expect(loadExam).toHaveBeenCalledTimes(2)

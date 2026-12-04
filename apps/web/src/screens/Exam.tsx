@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { fetchExam, gradeExam } from '../api/client'
 import type { ExamQuestionPublic, GradeResult, Lang } from '../api/types'
 import { t } from '../i18n'
 import type { Progress } from '../store/progress'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
+import { Chip } from '../ui/Chip'
+import { IconArrowRight } from '../ui/icons'
 import { Segmented } from '../ui/Segmented'
 import type { VoiceOutput } from '../voice/output'
 
@@ -19,6 +21,10 @@ interface Props {
   grade?: (lang: Lang, answers: number[]) => Promise<GradeResult>
 }
 
+// Pass mark shown in the result note. Must match PASS_PERCENT in apps/api/src/routes/exam.ts
+// (the API grades; it does not send the threshold to the browser).
+const PASS_PERCENT = 70
+
 // The exam has no LLM: a spoken greeting, one multiple-choice question at a time
 // (read aloud), and grading by the API so the correct answers never reach the browser.
 export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam = fetchExam, grade = gradeExam }: Props) {
@@ -26,7 +32,7 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<number[]>([])
   const [result, setResult] = useState<GradeResult | null>(null)
-  const [muted, setMuted] = useState(false)
+  const [speech, setSpeech] = useState(true) // "Leer preguntas en voz alta": on by default
   const [failed, setFailed] = useState<'load' | 'grade' | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const inFlight = useRef(false)
@@ -34,7 +40,7 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
   const intro = useRef(false)
 
   const say = (text: string) => {
-    if (!muted && voice.isSupported()) voice.speak(text, lang)
+    if (speech && voice.isSupported()) voice.speak(text, lang)
   }
 
   const load = () => {
@@ -65,56 +71,36 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
     if (result) resultHeading.current?.focus()
   }, [result])
 
-  if (!questions) {
-    return (
-      <Card as="section" className="p-5 mx-4 my-6 max-w-2xl md:mx-auto">
-        {failed === 'load' ? (
-          <div role="alert" className="flex flex-col items-start gap-3">
-            <p className="font-bold">{t(lang, 'examLoadError')}</p>
-            <Button onClick={load}>{t(lang, 'retry')}</Button>
-          </div>
-        ) : (
-          <p role="status">{t(lang, 'loading')}</p>
-        )}
-      </Card>
+  // Canvas result card, also used for the load and grade error states.
+  const resultCard = (body: ReactNode) => (
+    <Page>
+      {body}
+    </Page>
+  )
+  const actions = (retry?: { onClick: () => void; disabled?: boolean }) => (
+    <div className="mt-2 flex flex-wrap gap-4">
+      {retry ? (
+        <Button disabled={retry.disabled} onClick={retry.onClick}>{t(lang, 'retry')}</Button>
+      ) : null}
+      <Button variant={retry ? 'secondary' : 'primary'} onClick={onDone}>{t(lang, 'lessonBackToModules')}</Button>
+    </div>
+  )
+  const errorCard = (title: string, text: string, retry: { onClick: () => void; disabled?: boolean }) =>
+    resultCard(
+      <div role="alert" className="flex flex-col gap-[22px]">
+        <Top chip={<Chip tone="now">{t(lang, 'examChipError')}</Chip>} lang={lang} />
+        <h1 className="m-0 text-[28px] font-bold leading-[1.15] md:text-4xl">{title}</h1>
+        <p className="m-0 text-lg font-medium leading-[1.4] md:text-xl">{text}</p>
+        {actions(retry)}
+      </div>,
     )
-  }
 
-  if (result) {
+  if (!questions) {
+    if (failed === 'load') return errorCard(t(lang, 'examLoadError'), t(lang, 'examLoadErrorBody'), { onClick: load })
     return (
-      <Card as="section" className="p-5 mx-4 my-6 flex max-w-2xl flex-col gap-5 md:mx-auto">
-        <div className="flex flex-col gap-1">
-          <h1 ref={resultHeading} tabIndex={-1} aria-describedby="exam-summary" className="text-6xl font-black text-ink focus:outline-none">
-            {result.percent} %
-          </h1>
-          <div id="exam-summary" className="flex flex-col gap-1">
-          <p className="text-lg font-bold">{t(lang, 'examCorrectOf', { correct: result.correct, total: result.total })}</p>
-          <p>{t(lang, result.passed ? 'examPassed' : 'examFailed')}</p>
-          </div>
-        </div>
-        <section aria-labelledby="exam-answers" className="flex flex-col gap-2">
-          <h2 id="exam-answers" className="text-base font-bold">{t(lang, 'examAnswers')}</h2>
-          <ul className="flex flex-wrap gap-2">
-            {result.results.map((r, i) => (
-              <li
-                key={r.id}
-                data-testid="answer-cell"
-                data-correct={r.correct ? 'true' : 'false'}
-                aria-label={`${i + 1}: ${r.correct ? '✓' : '✗'}`}
-                className={`flex size-10 items-center justify-center border-[3px] border-ink text-sm font-bold ${
-                  r.correct ? 'bg-ink text-paper' : 'border-dotted bg-paper text-ink'
-                }`}
-              >
-                {i + 1}
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm">{t(lang, 'examLegend')}</p>
-        </section>
-        <div>
-          <Button onClick={onDone}>{t(lang, 'back')}</Button>
-        </div>
-      </Card>
+      <Page>
+        <p role="status">{t(lang, 'loading')}</p>
+      </Page>
     )
   }
 
@@ -125,7 +111,6 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
     if (inFlight.current) return // no double submission while grading
     inFlight.current = true
     setSubmitting(true)
-    setFailed(null)
     let graded: GradeResult
     try {
       graded = await grade(lang, answers) // answers stay in state, so Retry resends them
@@ -135,60 +120,123 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
       inFlight.current = false
       setSubmitting(false)
     }
+    setFailed(null)
     setResult(graded)
     onProgress({ ...progress, examResult: { percent: graded.percent, passed: graded.passed, at: new Date().toISOString() } })
   }
 
-  return (
-    <Card as="section" className="p-5 mx-4 my-6 flex max-w-2xl flex-col gap-5 md:mx-auto">
-      <Segmented
-        total={questions.length}
-        filled={index}
-        current={index}
-        label={t(lang, 'examQuestionOf', { n: index + 1, total: questions.length })}
-      />
-      <p className="text-sm font-bold">{t(lang, 'examQuestionOf', { n: index + 1, total: questions.length })}</p>
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 text-xl font-bold">{q.prompt}</legend>
-        {q.options.map((option, i) => (
-          <label
-            key={option}
-            data-letter={String.fromCharCode(65 + i)}
-            className="flex min-h-11 cursor-pointer items-center gap-3 border-[3px] border-ink bg-paper px-3 py-2 before:flex before:size-8 before:shrink-0 before:items-center before:justify-center before:border-2 before:border-ink before:bg-cream before:font-bold before:text-ink before:content-[attr(data-letter)] has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tan"
-          >
-            <input
-              type="radio"
-              name={q.id}
-              className="sr-only"
-              checked={chosen === i}
-              onChange={() => setAnswers((a) => Object.assign([...a], { [index]: i }))}
-            />
-            {option}
-          </label>
-        ))}
-      </fieldset>
-      <label className="flex min-h-11 items-center gap-2">
-        <input
-          type="checkbox"
-          className="size-5 accent-brown focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-tan"
-          checked={muted}
-          onChange={(e) => { setMuted(e.target.checked); voice.stop() }}
-        />
-        {t(lang, 'mute')}
-      </label>
-      {failed === 'grade' && (
-        <div role="alert" className="flex flex-wrap items-center gap-3">
-          <p className="font-bold">{t(lang, 'examGradeError')}</p>
-          <Button variant="secondary" disabled={submitting} onClick={submit}>{t(lang, 'retry')}</Button>
+  if (result) {
+    return resultCard(
+      <div className="flex flex-col gap-[22px]">
+        <Top chip={<Chip tone={result.passed ? 'ok' : 'now'}>{t(lang, result.passed ? 'examChipPassed' : 'examChipFailed')}</Chip>} lang={lang} />
+        <h1 ref={resultHeading} tabIndex={-1} aria-describedby="exam-summary" className="m-0 text-[28px] font-bold leading-[1.15] focus:outline-none md:text-4xl">
+          {t(lang, result.passed ? 'examPassed' : 'examFailedTitle', { percent: PASS_PERCENT })}
+        </h1>
+        <div className="flex flex-col gap-[18px]">
+          <div id="exam-summary" className="flex flex-wrap items-baseline gap-3.5">
+            <div className="text-5xl font-bold leading-none md:text-[64px]">{result.percent} %</div>
+            <div className="text-xl font-medium">{t(lang, 'examCorrectOf', { correct: result.correct, total: result.total })}</div>
+          </div>
+          <div>
+            <h2 className="m-0 mb-2.5 text-[13px] font-bold uppercase tracking-[0.08em]">{t(lang, 'examAnswers')}</h2>
+            <ul className="m-0 grid list-none grid-cols-10 gap-1.5 p-0">
+              {result.results.map((r, i) => {
+                const label = t(lang, r.correct ? 'examAnswerCorrect' : 'examAnswerIncorrect')
+                return (
+                  <li
+                    key={r.id}
+                    data-testid="answer-cell"
+                    data-correct={r.correct ? 'true' : 'false'}
+                    aria-label={`${i + 1}: ${label}`}
+                    className={`flex aspect-square min-h-9 items-center justify-center border-[3px] border-ink text-[15px] font-bold ${
+                      r.correct ? 'bg-ink text-cream' : 'border-dashed bg-paper text-brown'
+                    }`}
+                  >
+                    {i + 1}
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="m-0 mt-2.5 text-sm font-medium">
+              {t(lang, 'examLegend')} · {t(lang, 'examPassNote', { percent: PASS_PERCENT })}
+            </p>
+          </div>
         </div>
-      )}
-      <div>
-        {last ? (
-          <Button disabled={chosen === undefined || submitting} onClick={submit}>{t(lang, 'submit')}</Button>
-        ) : (
-          <Button disabled={chosen === undefined} onClick={() => setIndex(index + 1)}>{t(lang, 'next')}</Button>
-        )}
+        <p className="m-0 text-lg font-medium leading-[1.4] md:text-xl">
+          {t(lang, result.passed ? 'examPassedBody' : 'examFailed')}
+        </p>
+        {actions()}
+      </div>,
+    )
+  }
+
+  if (failed === 'grade') {
+    return errorCard(t(lang, 'examGradeError'), t(lang, 'examGradeErrorBody'), { onClick: submit, disabled: submitting })
+  }
+
+  const total = questions.length
+  return (
+    <Page>
+      <div className="flex flex-col gap-[22px]">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="text-[13px] font-bold uppercase tracking-[0.08em]">{t(lang, 'examCardTitle')}</div>
+          <div className="text-base font-bold">{t(lang, 'examQuestionOf', { n: index + 1, total })}</div>
+        </div>
+        <Segmented total={total} filled={index} current={index} label={t(lang, 'examQuestionOf', { n: index + 1, total })} />
+        <fieldset className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+          <legend className="mb-4 mt-1.5 p-0 text-2xl font-bold leading-[1.2] md:text-[32px]">{q.prompt}</legend>
+          {q.options.map((option, i) => (
+            <label
+              key={option}
+              data-letter={String.fromCharCode(65 + i)}
+              className="flex min-h-16 w-full cursor-pointer items-center gap-4 border-[3px] border-ink bg-paper px-4 py-3 text-lg font-medium text-ink shadow-[4px_4px_0_#1A1512] before:flex before:size-9 before:flex-none before:items-center before:justify-center before:border-[3px] before:border-ink before:bg-cream before:text-base before:font-bold before:text-ink before:content-[attr(data-letter)] hover:bg-cream has-[:checked]:bg-ink has-[:checked]:text-cream has-[:checked]:shadow-[4px_4px_0_#B58863] has-[:checked]:before:bg-cream has-[:checked]:before:text-ink has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tan"
+            >
+              <input
+                type="radio"
+                name={q.id}
+                className="sr-only"
+                checked={chosen === i}
+                onChange={() => setAnswers((a) => Object.assign([...a], { [index]: i }))}
+              />
+              {option}
+            </label>
+          ))}
+        </fieldset>
+        <div className="mt-2 flex flex-wrap items-center gap-4">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] font-medium">
+            <input
+              type="checkbox"
+              className="size-[22px] accent-ink focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-tan"
+              checked={speech}
+              onChange={(e) => { setSpeech(e.target.checked); voice.stop() }}
+            />
+            {t(lang, 'examReadAloud')}
+          </label>
+          {last ? (
+            <Button className="ml-auto" icon={<IconArrowRight size={20} />} disabled={chosen === undefined || submitting} onClick={submit}>{t(lang, 'submit')}</Button>
+          ) : (
+            <Button className="ml-auto" icon={<IconArrowRight size={20} />} disabled={chosen === undefined} onClick={() => setIndex(index + 1)}>{t(lang, 'next')}</Button>
+          )}
+        </div>
       </div>
-    </Card>
+    </Page>
+  )
+}
+
+// Canvas layout: card of max 760px centred on the page, top aligned.
+function Page({ children }: { children: ReactNode }) {
+  return (
+    <div className="mx-auto w-full min-w-0 max-w-[808px] px-4 py-[18px] md:px-6 md:py-12">
+      <Card as="section" className="w-full min-w-0 p-5 md:p-8">{children}</Card>
+    </div>
+  )
+}
+
+function Top({ chip, lang }: { chip: ReactNode; lang: Lang }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="text-[13px] font-bold uppercase tracking-[0.08em]">{t(lang, 'examCardTitle')}</div>
+      {chip}
+    </div>
   )
 }
