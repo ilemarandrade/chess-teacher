@@ -57,7 +57,7 @@ export function AppShell({ store, loadModules }: Props) {
 
   const context: ShellContext = { progress, lang, modules, modulesError, reloadModules, update, startAccount, changeLang, voice, input }
   return (
-    <main className="min-h-screen bg-[#F0D9B5] text-ink">
+    <main className={`min-h-screen bg-[#F0D9B5] text-ink${pathname === '/' ? ' flex flex-col' : ''}`}>
       <Header
         lang={lang}
         onLang={changeLang}

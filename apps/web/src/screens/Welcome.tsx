@@ -39,8 +39,8 @@ export function Welcome({ lang, onStart }: { lang: Lang; onStart: (name: string)
   const [name, setName] = useState('')
   const valid = name.trim().length > 0
   return (
-    <section className="mx-auto flex w-full flex-col items-center justify-center gap-6 px-4 py-[18px] font-sans text-ink md:flex-row md:gap-14 md:px-12 md:py-14">
-      <div className="flex w-full max-w-[560px] flex-col gap-[22px] md:flex-[1_1_420px]">
+    <section className="mx-auto flex w-full flex-1 flex-wrap items-center justify-center gap-6 px-4 py-[18px] font-sans text-ink md:gap-14 md:px-12 md:py-14">
+      <div className="flex w-full min-w-0 max-w-[560px] flex-col gap-[22px] md:flex-[1_1_420px]">
         <span className="self-start">
           <Chip tone="plain">{t(lang, 'welcomeChip')}</Chip>
         </span>
@@ -72,7 +72,7 @@ export function Welcome({ lang, onStart }: { lang: Lang; onStart: (name: string)
           </div>
         </form>
       </div>
-      <div aria-hidden="true" className="flex w-full max-w-[436px] flex-none md:w-auto">
+      <div aria-hidden="true" data-testid="welcome-board" className="flex w-full max-w-[436px] flex-none md:w-auto">
         <Card className="w-full p-[18px] md:inline-block md:w-auto">
           <div className="relative aspect-square w-full border-[3px] border-ink bg-[conic-gradient(#B58863_25%,#F0D9B5_0_50%,#B58863_0_75%,#F0D9B5_0)] bg-[length:25%_25%] md:h-[400px] md:w-[400px]">
             <div className="absolute inset-0 grid grid-cols-8 grid-rows-8 text-[32px] md:text-[44px]">
