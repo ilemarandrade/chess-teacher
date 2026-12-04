@@ -89,7 +89,7 @@ describe('router', () => {
     const startMeter = vi.fn(async () => ({ stop: vi.fn() }))
     const router = createAppRouter({ store, loadModules: async () => modules, startMeter }, ['/'])
     render(<RouterProvider router={router} />)
-    await userEvent.type(screen.getByLabelText('Tu nombre'), 'Ana')
+    await userEvent.type(screen.getByLabelText('¿Cómo te llamas?'), 'Ana')
     await userEvent.click(screen.getByRole('button', { name: 'Comenzar' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/tour'))
     expect(router.state.historyAction).toBe('REPLACE') // `/` is not kept in history

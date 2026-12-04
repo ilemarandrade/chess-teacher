@@ -31,25 +31,26 @@ beforeEach(() => localStorage.clear())
 describe('Welcome', () => {
   it('does not enable Start for a name with only spaces', async () => {
     render(<Welcome lang="es" onStart={() => {}} />)
-    await userEvent.type(screen.getByPlaceholderText('Escribe tu nombre'), '   ')
+    await userEvent.type(screen.getByPlaceholderText('Tu nombre'), '   ')
     expect(screen.getByRole('button', { name: 'Comenzar' })).toBeDisabled()
   })
 
   it('calls onStart with the trimmed name', async () => {
     const onStart = vi.fn()
     render(<Welcome lang="es" onStart={onStart} />)
-    await userEvent.type(screen.getByPlaceholderText('Escribe tu nombre'), ' Ana ')
+    await userEvent.type(screen.getByPlaceholderText('Tu nombre'), ' Ana ')
     await userEvent.click(screen.getByRole('button', { name: 'Comenzar' }))
     expect(onStart).toHaveBeenCalledWith('Ana')
   })
 
-  it('renders the title, a labelled name field and a hidden decorative piece row', () => {
+  it('renders the title, a labelled name field and a hidden decorative board', () => {
     const { container } = render(<Welcome lang="es" onStart={() => {}} />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Bienvenido al curso de ajedrez' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Tu nombre')).toBe(screen.getByPlaceholderText('Escribe tu nombre'))
-    const motif = container.querySelector('[aria-hidden="true"]')
-    expect(motif).not.toBeNull()
-    expect(motif).toHaveTextContent('♟♞♝♜♛♚')
+    expect(screen.getByRole('heading', { level: 1, name: 'Aprende ajedrez hablando con tu tutor' })).toBeInTheDocument()
+    expect(screen.getByLabelText('¿Cómo te llamas?')).toBe(screen.getByPlaceholderText('Tu nombre'))
+    expect(screen.getByText('Curso para principiantes')).toBeInTheDocument()
+    const board = container.querySelector('[aria-hidden="true"]:not(svg)')
+    expect(board).not.toBeNull()
+    expect(board?.querySelectorAll('span').length).toBeGreaterThan(10)
   })
 })
 
@@ -132,7 +133,7 @@ describe('App', () => {
 
   it('shows the welcome screen with an empty store', async () => {
     render(<App store={memoryStore(null)} loadModules={async () => modules} />)
-    expect(screen.getByPlaceholderText('Escribe tu nombre')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Tu nombre')).toBeInTheDocument()
   })
 
   it('shows the map when valid progress exists', async () => {
