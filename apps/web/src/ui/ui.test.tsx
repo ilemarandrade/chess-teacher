@@ -45,18 +45,18 @@ describe('Header', () => {
   it('shows the current language and switches to the other on click', async () => {
     const onLang = vi.fn()
     const { rerender } = render(<Header lang="es" onLang={onLang} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Español' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Idioma: Español' }))
     expect(onLang).toHaveBeenCalledWith('en')
     rerender(<Header lang="en" onLang={onLang} />)
     expect(screen.getByText('Chess course')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'English' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Language: English' }))
     expect(onLang).toHaveBeenLastCalledWith('es')
   })
 
   it('disables the language button when langDisabled', async () => {
     const onLang = vi.fn()
     render(<Header lang="es" onLang={onLang} langDisabled />)
-    const b = screen.getByRole('button', { name: 'Español' })
+    const b = screen.getByRole('button', { name: 'Idioma: Español' })
     expect(b).toBeDisabled()
     await userEvent.click(b)
     expect(onLang).not.toHaveBeenCalled()
@@ -82,7 +82,7 @@ describe('Header', () => {
     render(<Header lang="es" onLang={() => {}} onHelp={() => {}} />)
     for (const b of screen.getAllByRole('button')) expect(b).toHaveAccessibleName()
     // Mobile hides the visible label; the text stays in the DOM as screen-reader text.
-    expect(screen.getByRole('button', { name: 'Español' }).querySelector('.sr-only')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Idioma: Español' }).querySelector('.sr-only')).not.toBeNull()
   })
 })
 

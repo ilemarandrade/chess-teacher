@@ -25,7 +25,9 @@ const MC_OPEN =
   'cursor-pointer border-ink shadow-[6px_6px_0_#1A1512] max-md:shadow-[4px_4px_0_#1A1512] ' +
   'hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[8px_8px_0_#1A1512] ' +
   'focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-tan'
-const MC_LOCKED = 'relative cursor-not-allowed border-dashed border-brown bg-cream text-brown shadow-none'
+const MC_LOCKED =
+  'relative cursor-not-allowed border-dashed border-brown bg-cream text-brown shadow-none ' +
+  'focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-tan'
 // Canvas `.num`: 44px badge (38px on mobile).
 const NUM = 'flex size-11 flex-none items-center justify-center border-[3px] text-[22px] font-bold max-md:size-[38px]'
 const NUM_DARK = 'border-ink bg-ink text-cream'
@@ -39,6 +41,7 @@ const TIP =
 
 interface LockedCardProps {
   tipId: string
+  titleId: string
   tip?: string
   className: string
   dataTour?: string
@@ -47,11 +50,12 @@ interface LockedCardProps {
 
 // Locked card (canvas `.mc.lk`): focusable; the reason tip shows on hover, focus-visible or when toggled open
 // by a tap/click (second tap, Escape or blur closes it).
-function LockedCard({ tipId, tip, className, dataTour, children }: LockedCardProps) {
+function LockedCard({ tipId, titleId, tip, className, dataTour, children }: LockedCardProps) {
   const [open, setOpen] = useState(false)
   return (
     <div
       role="group"
+      aria-labelledby={titleId}
       tabIndex={0}
       aria-disabled="true"
       aria-describedby={tip ? tipId : undefined}
@@ -83,7 +87,7 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
   const remaining = modules.length - done
   const examLocked = modules.length === 0 || remaining > 0
   const label = t(lang, 'modulesProgressLabel', { done, total: modules.length })
-  const examTitle = <h2 className="m-0 text-[21px] font-bold [overflow-wrap:anywhere]">{t(lang, 'examCardTitle')}</h2>
+  const examTitle = <h2 id="exam-title" className="m-0 text-[21px] font-bold [overflow-wrap:anywhere]">{t(lang, 'examCardTitle')}</h2>
   const examText = <p className="m-0 text-[15px] leading-[1.4] max-md:hidden">{t(lang, 'examCardText')}</p>
   const examResult = progress.examResult && (
     <p className="m-0 font-bold">
@@ -130,7 +134,7 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
           return (
             <li key={m.id} className="relative min-w-0">
               {locked ? (
-                <LockedCard tipId={`tip-${m.id}`} tip={t(lang, 'moduleLockedTip', { n: index })} className={`${MC} ${MC_LOCKED}`}>
+                <LockedCard tipId={`tip-${m.id}`} titleId={`title-${m.id}`} tip={t(lang, 'moduleLockedTip', { n: index })} className={`${MC} ${MC_LOCKED}`}>
                   <span className="flex items-center gap-3">
                     <span data-badge className={`${NUM} ${NUM_LOCKED}`}>
                       <IconLock />
@@ -140,7 +144,7 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
                       {t(lang, 'moduleLocked')}
                     </Chip>
                   </span>
-                  <span className={TITLE}>{m.title}</span>
+                  <span id={`title-${m.id}`} className={TITLE}>{m.title}</span>
                   {objectives}
                   <span className="text-sm font-medium">{lessons}</span>
                 </LockedCard>
@@ -182,6 +186,7 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
           {examLocked ? (
             <LockedCard
               tipId="tip-exam"
+              titleId="exam-title"
               tip={modules.length > 0 ? t(lang, 'examLockedTip', { n: modules.length }) : undefined}
               dataTour="exam-button"
               className={`${MC} ${MC_LOCKED}`}
@@ -203,6 +208,7 @@ export function ModuleMap({ lang, modules, progress, onOpen, onExam }: Props) {
             <div
               data-tour="exam-button"
               role="group"
+              aria-labelledby="exam-title"
               className={`${MC} border-ink bg-paper shadow-[6px_6px_0_#1A1512] max-md:shadow-[4px_4px_0_#1A1512]`}
             >
               {examTitle}

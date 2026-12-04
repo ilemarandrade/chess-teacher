@@ -37,6 +37,7 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
   const [submitting, setSubmitting] = useState(false)
   const inFlight = useRef(false)
   const resultHeading = useRef<HTMLHeadingElement>(null)
+  const errorHeading = useRef<HTMLHeadingElement>(null)
   const intro = useRef(false)
 
   const say = (text: string) => {
@@ -70,6 +71,10 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
   useEffect(() => {
     if (result) resultHeading.current?.focus()
   }, [result])
+  // Same for the error cards: they replace the form (or the loading text), so focus would otherwise drop to body.
+  useEffect(() => {
+    if (failed) errorHeading.current?.focus()
+  }, [failed])
 
   // Canvas result card, also used for the load and grade error states.
   const resultCard = (body: ReactNode) => (
@@ -89,7 +94,7 @@ export function Exam({ lang, name, progress, onProgress, onDone, voice, loadExam
     resultCard(
       <div role="alert" className="flex flex-col gap-[22px]">
         <Top chip={<Chip tone="now">{t(lang, 'examChipError')}</Chip>} lang={lang} />
-        <h1 className="m-0 text-[28px] font-bold leading-[1.15] md:text-4xl">{title}</h1>
+        <h1 ref={errorHeading} tabIndex={-1} className="m-0 text-[28px] font-bold leading-[1.15] focus:outline-none md:text-4xl">{title}</h1>
         <p className="m-0 text-lg font-medium leading-[1.4] md:text-xl">{text}</p>
         {actions(retry)}
       </div>,

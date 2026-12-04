@@ -61,6 +61,12 @@ describe('CallScreen', () => {
     expect(onExit).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the time-left words for screen readers on mobile (sr-only, not hidden)', () => {
+    show(makeCall())
+    expect(screen.getByText('Quedan').className).toContain('max-md:sr-only')
+    expect(screen.getByText('min').className).toContain('max-md:sr-only')
+  })
+
   it('in call with the board the tutor panel shows "En llamada" with the elapsed time', () => {
     show(makeCall())
     expect(screen.getByText('Tutor', { selector: 'div' })).toBeInTheDocument()

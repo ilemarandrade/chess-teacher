@@ -70,9 +70,9 @@ function ShellBar({ lang, title, moduleNumber, onExit, clock }: { lang: Lang; ti
             )}
             <div className="flex-1 max-md:hidden" />
             <Chip tone="plain" icon={<IconClock size={15} />}>
-              <span className="max-md:hidden">{t(lang, 'callTimeLeftBefore')}</span>
+              <span className="max-md:sr-only">{t(lang, 'callTimeLeftBefore')}</span>
               {formatClock(clock.secondsLeft)}
-              <span className="max-md:hidden">{t(lang, 'callTimeLeftAfter')}</span>
+              <span className="max-md:sr-only">{t(lang, 'callTimeLeftAfter')}</span>
             </Chip>
           </>
         )}

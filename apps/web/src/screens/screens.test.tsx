@@ -137,6 +137,16 @@ describe('ModuleMap', () => {
     expect(container.textContent).not.toContain('🔒')
   })
 
+  it('locked cards and the exam cell are groups named by their title and show a focus ring', () => {
+    renderMap([])
+    const locked = screen.getAllByRole('group').filter((g) => g.textContent?.includes('Bloqueado'))
+    for (const g of locked) {
+      expect(g).toHaveAccessibleName()
+      expect(g.className).toContain('focus-visible:outline-4')
+    }
+    expect(screen.getByRole('group', { name: 'Prueba final' })).toHaveAttribute('data-tour', 'exam-button')
+  })
+
   it('open cards are a single button with no block element inside', () => {
     const { container } = renderMap(['board'])
     expect(container.querySelectorAll('button div, button section, button p, button h3')).toHaveLength(0)
@@ -271,6 +281,6 @@ describe('App', () => {
   it('locks the language selector while a lesson is open', async () => {
     render(<App store={memoryStore(progress([]))} loadModules={async () => modules} />)
     await userEvent.click((await screen.findAllByRole('button', { name: /Empezar/ }))[0])
-    expect(screen.getByRole('button', { name: /^(Español|English)$/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^(Idioma: Español|Language: English)$/ })).toBeDisabled()
   })
 })

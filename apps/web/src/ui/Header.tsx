@@ -30,7 +30,13 @@ export function Header({ lang, onLang, langDisabled, onHelp }: Props) {
         </span>
         <span className="hidden md:inline">{t(lang, 'appTitle')}</span>
       </div>
-      <button type="button" className={HB} disabled={langDisabled} onClick={() => onLang(other)}>
+      <button
+        type="button"
+        className={HB}
+        disabled={langDisabled}
+        aria-label={`${t(lang, 'language')}: ${LANG_NAME[lang]}`}
+        onClick={() => onLang(other)}
+      >
         <IconGlobe className="max-md:size-5" />
         <span className="sr-only md:not-sr-only">{LANG_NAME[lang]}</span>
       </button>
